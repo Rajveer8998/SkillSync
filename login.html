@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Sign in</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="auth">
+  <div class="atmosphere" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+  </div>
+  <div class="auth-shell">
+    <section class="auth-story">
+      <div class="auth-story-inner">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="22" height="22"><path d="M34 3H17L2 18l10 10 6-6-4-4 8-8h12z" fill="#22d3ee"/><path d="M6 37h17l15-15-10-10-6 6 4 4-8 8H6z" fill="#818cf8"/></svg></span>SkillSync</a>
+        <p class="kicker mt-4">PS – HN-09 · Campus collaboration</p>
+        <h1>Find the teammate whose skills <span class="grad-text">complete yours.</span></h1>
+        <p class="lede">Profiles, project listings, and live skill match — then a desk that keeps the crew aligned from the first request to demo day.</p>
+        <ul class="story-list">
+          <li><span class="story-ico"><i data-lucide="scan-search"></i></span><span>Every project shows a live skill-match score against your profile.</span></li>
+          <li><span class="story-ico"><i data-lucide="user-plus"></i></span><span>Requests turn into real roles. Accept, and the roster updates itself.</span></li>
+          <li><span class="story-ico"><i data-lucide="kanban"></i></span><span>Status, team roles, and milestones live on one collaboration desk.</span></li>
+        </ul>
+        <article class="proof glass spotlight">
+          <div class="between">
+            <div>
+              <div class="kicker">Tonight’s best fit</div>
+              <strong>NightOwl Notes</strong>
+              <div class="faint tiny mt-2">React · Node.js · UI/UX</div>
+            </div>
+            <div class="match-ring match-high" style="--p:100" aria-hidden="true"><span>100%</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-card glass spotlight" id="auth-card">
+        <div class="card-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="22" height="22"><path d="M34 3H17L2 18l10 10 6-6-4-4 8-8h12z" fill="#22d3ee"/><path d="M6 37h17l15-15-10-10-6 6 4 4-8 8H6z" fill="#818cf8"/></svg></span>SkillSync</div>
+        <h2>Welcome back</h2>
+        <p class="faint tiny mt-2" id="auth-sub">Sign in to the campus feed, or create an account and set your skills.</p>
+        <div class="session-note" id="session-note" hidden>
+          <span id="session-copy"></span>
+          <span class="row wrap">
+            <a class="btn btn-primary btn-sm" href="find-projects.html">Continue</a>
+            <button type="button" class="btn btn-ghost btn-sm" id="session-out">Sign out</button>
+          </span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" id="tab-in" data-auth-tab="in" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="tab" id="tab-up" data-auth-tab="up" role="tab" aria-selected="false">Create Account</button>
+        </div>
+        <form id="form-in" class="form-grid">
+          <label class="field"><span class="label">College email</span><input class="control" id="in-email" type="email" autocomplete="username" placeholder="you@college.edu" /></label>
+          <label class="field"><span class="label">Password</span><span class="pass-wrap"><input class="control" id="in-password" type="password" autocomplete="current-password" placeholder="Your password" /><button type="button" class="text-btn" data-toggle="in-password">Show</button></span></label>
+          <button class="btn btn-primary btn-lg" type="submit">Sign in</button>
+        </form>
+        <form id="form-up" class="form-grid" hidden>
+          <label class="field"><span class="label">Full name</span><input class="control" id="up-name" type="text" autocomplete="name" placeholder="Aarav Mehta" /></label>
+          <label class="field"><span class="label">College email</span><input class="control" id="up-email" type="email" autocomplete="email" placeholder="you@college.edu" /></label>
+          <label class="field"><span class="label">Password</span><span class="pass-wrap"><input class="control" id="up-password" type="password" autocomplete="new-password" placeholder="At least 6 characters" /><button type="button" class="text-btn" data-toggle="up-password">Show</button></span></label>
+          <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <noscript><p class="noscript">SkillSync needs JavaScript for profiles, matching, and requests.</p></noscript>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

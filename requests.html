@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Requests</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="requests">
+  <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Inbox</p>
+      <h1>Collaboration <span class="grad-text">requests.</span></h1>
+      <p class="lede">Accept a request and that student lands on the project roster with the role they asked for.</p>
+    </header>
+    <div class="tabs" id="tabs" role="tablist" style="max-width:420px">
+      <button type="button" class="tab active" data-tab="in" role="tab">Incoming <span class="count-pill" id="in-count" hidden>0</span></button>
+      <button type="button" class="tab" data-tab="out" role="tab">Outgoing</button>
+    </div>
+    <div class="stack mt-4" id="list"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/requests.js"></script>
+</body>
+</html>

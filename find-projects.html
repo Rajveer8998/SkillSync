@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Find Projects</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="projects">
+  <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Discover</p>
+      <h1>Projects that fit <span class="grad-text">your stack.</span></h1>
+      <p class="lede">Search the campus feed. Match percentages update from the skills on your profile.</p>
+    </header>
+    <section class="stats" id="stats" aria-label="Live campus counts"></section>
+    <div id="banner"></div>
+    <div class="toolbar">
+      <label class="search"><i data-lucide="search"></i><input id="q" data-search type="search" placeholder="Search projects, skills, or roles" aria-label="Search projects" /><kbd>/</kbd></label>
+      <select id="status" class="control" aria-label="Filter by status"><option value="all">All statuses</option><option>Ideation</option><option>In Progress</option><option>Completed</option></select>
+    </div>
+    <div class="chips" id="chips" aria-label="Filter by skill"></div>
+    <p class="count-line" id="count" aria-live="polite"></p>
+    <div class="bento" id="grid"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/find-projects.js"></script>
+</body>
+</html>

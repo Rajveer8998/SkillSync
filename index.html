@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="Find campus collaborators whose skills complement yours, join a hackathon room, and take your idea to demo day with SkillSync.">
+  <title>SkillSync — Find your complementary teammate</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='11' fill='%2309090b'/%3E%3Cpath d='M34 10H19L8 21l8 8 6-6-3-3 4-4h11z' fill='%2322d3ee'/%3E%3Cpath d='M10 34h15l11-11-8-8-6 6 3 3-4 4H10z' fill='%238581ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/home.css">
+  <script defer src="js/home.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="brand-blue" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80f5fc"/><stop offset="1" stop-color="#7391ff"/></linearGradient>
+      <linearGradient id="brand-violet" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a4a0ff"/><stop offset="1" stop-color="#6755e9"/></linearGradient>
+      <symbol id="s-brand" viewBox="0 0 40 40"><path d="M34 3H17L2 18l10 10 6-6-4-4 8-8h12z" fill="url(#brand-blue)"/><path d="M6 37h17l15-15-10-10-6 6 4 4-8 8H6z" fill="url(#brand-violet)"/></symbol>
+      <symbol id="i-network" viewBox="0 0 24 24"><path d="m6 8 6 9 6-9M7 7h10"/><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/></symbol>
+      <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20v-2a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+      <symbol id="i-room" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5m-9 5L3 7m9 5v10"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M3 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8l-5 4zM7 8h8m-8 4h5"/></symbol>
+      <symbol id="i-desk" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11m3-5 2 2 4-5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-14-3 18"/></symbol>
+      <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="m3 21 3-9 9-9 6 6-9 9-9 3zm9-15 6 6M6 12l6 6"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3m4-13h3m-3 6h3M2 9h3m-3 6h3"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M2 12h20"/></symbol>
+      <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-34 12 12)"/></symbol>
+      <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M8 15c0-7 6-12 13-12 0 7-5 13-12 13m-1-6H5l-3 5 6-1m7 2v3l-5 3 1-6m-5 1-3 4"/><circle cx="16" cy="8" r="1.7"/></symbol>
+      <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 7.5v9m12-8c0 6-5 5-12 7"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="SkillSync home"><svg aria-hidden="true"><use href="#s-brand"/></svg><span>SkillSync</span></a>
+      <div id="nav-links" class="nav-links">
+        <a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#room-preview">Rooms</a><a href="#chat-preview">Live Chat</a>
+      </div>
+      <div class="nav-actions">
+        <a class="sign-in" href="login.html">Sign In</a>
+        <a class="button primary compact" href="login.html">Get Started</a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links" type="button"><svg class="icon"><use href="#i-menu"/></svg></button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-layout wrap">
+        <div class="hero-copy">
+          <div class="kicker"><span class="signal-dot"></span>CAMPUS COLLABORATION <span class="kicker-separator">·</span> HACKATHON ENGINE</div>
+          <h1 id="hero-title"><span>Find the teammate</span> <span>whose skills</span> <span class="gradient-text">complete yours.</span></h1>
+          <p>Bring your strongest skill. Find the builders who fill the gaps, join a hackathon room, and ship something together.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="login.html"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Start Matching Free</a>
+            <a class="button secondary" href="#gap-engine"><svg class="icon play" aria-hidden="true"><use href="#i-play"/></svg>Explore Live Flow</a>
+          </div>
+        </div>
+        <div class="graph-wrap">
+          <div class="frame-mark top-left" aria-hidden="true"></div><div class="frame-mark bottom-right" aria-hidden="true"></div>
+          <div class="graph-heading mono"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>SKILL NETWORK</div>
+          <div class="graph-stage" data-hologram role="img" aria-label="A rotating skill network links React, Node.js, Python, UI/UX, AI/ML, and SQL.">
+            <canvas data-graph-canvas aria-hidden="true"></canvas>
+            <span class="skill-tag" data-skill="React">React</span><span class="skill-tag" data-skill="Node.js">Node.js</span><span class="skill-tag" data-skill="Python">Python</span><span class="skill-tag" data-skill="UI/UX">UI/UX</span><span class="skill-tag" data-skill="AI/ML">AI/ML</span><span class="skill-tag" data-skill="SQL">SQL</span>
+          </div>
+          <a class="holo room-widget" data-tilt href="#room-preview" aria-label="Explore the NOVA hackathon room">
+            <div class="widget-label"><span class="signal-dot"></span>ACTIVE ROOM</div>
+            <strong>NOVA Hackathon</strong>
+            <div class="room-detail"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>2 open roles</div>
+          </a>
+          <div class="holo match-widget" data-tilt>
+            <span class="match-ring"><b>96<span>%</span></b></span>
+            <div><div class="widget-label">COMPLEMENTARY MATCH</div><strong>React Dev <span class="pair">↔</span> Backend</strong><span class="match-stack">Node.js + SQL</span></div>
+          </div>
+          <button type="button" class="graph-motion mono" data-motion-toggle>Pause motion</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats wrap" aria-label="SkillSync in numbers">
+      <div class="stat"><span class="stat-symbol violet"><svg class="icon"><use href="#i-people"/></svg></span><div><strong><span data-count="6">6</span></strong><span class="stat-label">Campus builders</span></div></div>
+      <div class="stat"><span class="stat-symbol cyan"><svg class="icon"><use href="#i-layers"/></svg></span><div><strong><span data-count="4">4</span></strong><span class="stat-label">Skill domains</span></div></div>
+      <div class="stat"><span class="stat-symbol green"><svg class="icon"><use href="#i-room"/></svg></span><div><strong><span data-count="2">2</span></strong><span class="stat-label">Hackathon rooms</span></div></div>
+      <div class="stat"><span class="stat-symbol lilac"><svg class="icon"><use href="#i-pulse"/></svg></span><div><strong><span data-count="96">96</span><small>%</small></strong><span class="stat-label">Featured match</span></div></div>
+    </div>
+
+    <section class="section engine-section wrap" id="gap-engine" aria-labelledby="engine-title">
+      <div class="section-heading reveal">
+        <div><div class="eyebrow"><i></i>MATCHMAKING ENGINE</div><h2 id="engine-title">The Complementary Gap Engine<span>.</span></h2><p>Pick your strongest skill to see who brings the missing pieces.</p></div>
+        <span class="preview-flag"><span class="signal-dot"></span>Interactive preview</span>
+      </div>
+      <div class="engine-grid">
+        <div class="holo engine-input" data-tilt>
+          <div class="panel-caption"><svg class="icon"><use href="#i-code"/></svg>YOUR PROFILE</div>
+          <h3>What do you bring?</h3>
+          <div class="profile-options" role="group" aria-label="Choose your skill domain">
+            <button type="button" data-profile="frontend" aria-pressed="true"><svg class="icon"><use href="#i-code"/></svg>Frontend</button>
+            <button type="button" data-profile="backend" aria-pressed="false"><svg class="icon"><use href="#i-db"/></svg>Backend</button>
+            <button type="button" data-profile="ai" aria-pressed="false"><svg class="icon"><use href="#i-chip"/></svg>AI/ML</button>
+            <button type="button" data-profile="design" aria-pressed="false"><svg class="icon"><use href="#i-pen"/></svg>Design</button>
+          </div>
+          <div class="own-stack"><span>Your stack</span><strong data-result-own>React · TypeScript</strong></div>
+        </div>
+        <div class="engine-connector" aria-hidden="true"><span><svg class="icon"><use href="#i-git"/></svg></span></div>
+        <div class="holo engine-result" data-tilt>
+          <div class="panel-caption"><svg class="icon"><use href="#i-network"/></svg>COMPLEMENTARY PROFILE</div>
+          <div class="result-row"><div class="avatar" data-result-initials>BE</div><div><h3 data-result-role>Backend engineer</h3><p data-result-skills>Node.js · Python · SQL</p></div><span class="result-score" data-score-ring><span data-score>96%</span></span></div>
+          <div class="skill-bars" data-result-bars aria-hidden="true"><span>Frontend<i style="--level:24%"></i></span><span>Backend<i style="--level:94%"></i></span><span>AI/ML<i style="--level:58%"></i></span><span>Design<i style="--level:32%"></i></span></div>
+          <span class="status available"><i></i><span data-result-status>Available for Hackathons</span></span>
+        </div>
+      </div>
+      <div class="status-row"><span class="mono">PROFILE STATUS</span><span class="status available"><i></i>Available for Hackathons</span><span class="status idea"><i></i>Have an Idea</span><span class="status looking"><i></i>Looking for Team</span></div>
+      <span id="match-announcement" class="sr-only" role="status"></span>
+    </section>
+
+    <section class="section pillars wrap" id="features" aria-labelledby="features-title">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i>PLATFORM FEATURES</div><h2 id="features-title">Inside SkillSync<span>.</span></h2></div></div>
+      <div class="pillar-grid">
+        <a class="holo pillar violet" data-tilt href="find-teammates.html">
+          <span class="feature-art art-match" aria-hidden="true"><span class="diagram-node"><svg class="icon"><use href="#i-code"/></svg></span><span class="diagram-link"></span><span class="diagram-center"><svg class="icon"><use href="#i-network"/></svg></span><span class="diagram-link"></span><span class="diagram-node"><svg class="icon"><use href="#i-db"/></svg></span></span>
+          <h3>Smart Complementary Matchmaking</h3><p>See how weighted scores across frontend, backend, AI/ML, and design reveal the teammate your project needs.</p><span class="card-action">Find teammates</span>
+        </a>
+        <a class="holo pillar cyan" data-tilt id="rooms" href="events.html" data-preview="room-preview">
+          <span class="feature-art art-room" aria-hidden="true"><span class="room-tile"><svg class="icon"><use href="#i-room"/></svg></span><span class="art-stack"><i></i><i></i></span><span class="art-pill"><i class="signal-dot"></i>ROOM OPEN</span></span>
+          <h3>Hackathon &amp; Event Rooms</h3><p>Filter by event, check the creator’s skills, and request a role where your work makes a difference.</p><span class="card-action">Preview a room</span>
+        </a>
+        <a class="holo pillar green" data-tilt id="live-chat" href="chat.html" data-preview="chat-preview">
+          <span class="feature-art art-chat" aria-hidden="true"><span class="chat-bubble"><i></i><b></b></span><span class="chat-bubble"><i></i><b></b></span></span>
+          <h3>Real-Time Team Chat</h3><p>Keep each project’s discussion in a dedicated split-pane room. Preview the chat designed for Supabase Realtime.</p><span class="card-action">Preview team chat</span>
+        </a>
+        <a class="holo pillar lilac" data-tilt href="dashboard.html">
+          <span class="feature-art art-desk" aria-hidden="true"><span class="desk-ticks">✓<br>✓<br>○</span><span class="desk-lines"><i></i><i></i><i></i></span><span class="art-pill">2 / 3</span></span>
+          <h3>Collaboration Desk &amp; Milestones</h3><p>Assign team roles, check off milestones, and see how far your build has come before demo day.</p><span class="card-action">Open dashboard</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section workflow wrap" id="how-it-works" aria-labelledby="workflow-title">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i>HOW IT WORKS</div><h2 id="workflow-title">From solo builder to shipped demo<span>.</span></h2></div></div>
+      <ol class="timeline">
+        <li class="reveal"><span class="step">01</span><h3>Set Skills &amp; Status</h3><p>Add your stack and let other builders know what you’re ready to work on.</p></li>
+        <li class="reveal"><span class="step">02</span><h3>Match or Join an Event Room</h3><p>Find a complementary teammate or claim an open role on a hackathon team.</p></li>
+        <li class="reveal"><span class="step">03</span><h3>Coordinate Live &amp; Ship</h3><p>Agree on the next milestone, divide the work, and bring your demo to life.</p></li>
+      </ol>
+    </section>
+    <section class="launch wrap reveal" aria-labelledby="launch-title">
+      <div class="launch-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="launch-copy"><div class="eyebrow"><i></i>DEMO DAY</div><h2 id="launch-title">Ready for Demo Day?</h2><p>Your next teammate could be one skill away.</p></div>
+      <div class="launch-actions"><a class="button primary" href="login.html"><svg class="icon"><use href="#i-rocket"/></svg>Launch SkillSync</a><a class="button secondary" href="login.html">Create Account</a></div>
+    </section>
+  </main>
+  <footer class="footer wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#s-brand"/></svg>SkillSync</a><span>Campus collaboration for student builders.</span><a href="#top">Back to top ↑</a></footer>
+
+  <dialog class="preview-dialog" id="room-preview" aria-labelledby="room-title">
+    <div class="dialog-inner"><form method="dialog"><button class="close-button" aria-label="Close room preview"><svg class="icon"><use href="#i-close"/></svg></button></form>
+      <div class="eyebrow"><i></i>HACKATHON ROOM PREVIEW</div><h2 id="room-title">NOVA Hackathon</h2><p>A campus safety companion that helps students find safe routes and get home together.</p>
+      <div class="preview-detail"><span>Room creator</span><strong>Maya Shah · UI/UX</strong></div><div class="preview-detail"><span>Open roles</span><strong>Frontend Engineer · ML Engineer</strong></div>
+      <a class="button primary" href="login.html">Join a Hackathon Room</a>
+    </div>
+  </dialog>
+  <dialog class="preview-dialog" id="chat-preview" aria-labelledby="chat-title">
+    <div class="dialog-inner"><form method="dialog"><button class="close-button" aria-label="Close chat preview"><svg class="icon"><use href="#i-close"/></svg></button></form>
+      <div class="eyebrow"><i></i>TEAM CHAT PREVIEW</div><h2 id="chat-title">NOVA team chat</h2>
+      <div class="chat-sample"><aside><span class="mono">ROOMS</span><b># nova</b><span># general</span></aside><div><strong>Maya <small>UI/UX</small></strong><p>The safe-route flow is ready for review.</p><strong>Kabir <small>Backend</small></strong><p>I’ll connect it to the location API.</p></div></div>
+      <a class="button primary" href="login.html">Launch SkillSync</a>
+    </div>
+  </dialog>
+</body>
+</html>

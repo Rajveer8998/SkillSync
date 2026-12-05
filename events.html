@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Events &amp; Rooms</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="events">
+  <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Events &amp; Hackathons</p>
+      <h1>Join or open a <span class="grad-text">hackathon room.</span></h1>
+      <p class="lede">Filter by event or required skill, see what the room lead already brings, and form your squad fast.</p>
+    </header>
+    <div class="toolbar">
+      <label class="search"><i data-lucide="search"></i><input id="q" data-search type="search" placeholder="Search event name, room, creator skill, or needed skill" aria-label="Search event rooms" /><kbd>/</kbd></label>
+      <button type="button" class="btn btn-primary" id="create-room-btn"><i data-lucide="plus"></i> Create Event Room</button>
+    </div>
+    <p class="section-label">Events / Hackathons</p>
+    <div class="chips" id="event-chips"></div>
+    <p class="section-label mt-3">Required Skills</p>
+    <div class="chips" id="skill-chips"></div>
+    <p class="count-line" id="count" aria-live="polite"></p>
+    <div class="cards" id="grid"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/events.js"></script>
+</body>
+</html>

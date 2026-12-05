@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Create Project</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="create">
+  <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Publish</p>
+      <h1>Put a project <span class="grad-text">on the feed.</span></h1>
+      <p class="lede">The card on the right is the listing other students will see, including their skill match against you.</p>
+    </header>
+    <div class="editor-layout">
+      <form id="project-form" class="panel glass spotlight">
+        <div class="form-grid">
+          <label class="field"><span class="label">Project title</span><input class="control" id="title" maxlength="80" placeholder="CampusRide" /></label>
+          <div class="two-col">
+            <label class="field"><span class="label">Category</span><select class="control" id="category"><option>Hackathon</option><option>Academic</option><option>Startup</option><option>Open Source</option></select></label>
+            <label class="field"><span class="label">Target deadline</span><input class="control" id="deadline" type="date" /></label>
+          </div>
+          <label class="field"><span class="label">Description</span><textarea class="control" id="description" maxlength="600" placeholder="What are you building, and why should someone join this week?"></textarea><span class="counter"><span id="desc-count">0</span>/600</span></label>
+          <div class="field"><span class="label">Required skills</span><div id="skills-editor"></div></div>
+          <div class="field"><span class="label">Open roles needed</span><div id="roles-editor"></div><span class="hint">You join automatically as Project Lead. These roles stay open for collaborators.</span></div>
+          <button class="btn btn-primary" type="submit"><i data-lucide="plus"></i> Publish project</button>
+        </div>
+      </form>
+      <aside class="preview-col sticky"><div id="preview"></div></aside>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/create-project.js"></script>
+</body>
+</html>
