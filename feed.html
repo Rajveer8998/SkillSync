@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090B" />
+  <title>SkillSync — Achievement Feed</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="feed">
+  <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+  <main class="page">
+    <header class="page-head">
+      <p class="kicker">Proof of Work</p>
+      <h1>Share wins, demos, and <span class="grad-text">milestones.</span></h1>
+      <p class="lede">Post hackathon certificates, prototype screenshots, and build updates to build real trust across colleges.</p>
+    </header>
+    <div class="feed-grid">
+      <form id="post-form" class="panel glass spotlight">
+        <div class="form-grid">
+          <label class="field"><span class="label">Share an achievement or build update</span><textarea class="control" id="post-caption" maxlength="600" placeholder="Won 2nd place at Campus Hack, or just shipped our first API demo!"></textarea></label>
+          <div class="two-col">
+            <label class="field"><span class="label">Tag (Event or Project)</span><input class="control" id="post-tag" maxlength="60" placeholder="e.g. Smart India Hackathon, CampusRide" /></label>
+            <div class="field">
+              <span class="label">Attach photo</span>
+              <div class="upload-box">
+                <input type="file" id="post-photo" accept="image/*" hidden />
+                <span class="faint tiny" id="photo-name">Certificate or demo photo</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="pick-photo"><i data-lucide="image"></i> Choose Photo</button>
+              </div>
+            </div>
+          </div>
+          <div id="photo-preview-wrap" hidden></div>
+          <div class="between wrap">
+            <span class="faint tiny">Visible to students across all colleges</span>
+            <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Publish Post</button>
+          </div>
+        </div>
+      </form>
+      <div class="toolbar">
+        <select class="control" id="feed-filter" aria-label="Filter feed posts">
+          <option value="all">All Colleges Feed</option>
+          <option value="mine-college">My College Only</option>
+          <option value="my-posts">My Posts</option>
+        </select>
+      </div>
+      <div class="stack" id="feed-list"></div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/feed.js"></script>
+</body>
+</html>

@@ -153,6 +153,7 @@ const UI = (() => {
     if (kind === 'accepted') return 'check-circle-2';
     if (kind === 'rejected') return 'x-circle';
     if (kind === 'like') return 'heart';
+    if (kind === 'timer') return 'alarm-clock';
     return 'inbox';
   }
 
@@ -256,45 +257,163 @@ const UI = (() => {
       chatPill.hidden = chatUnread === 0;
     }
     renderNotifications(me);
+    tickHackathonTimers();
+  }
+
+  function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (d > 0) return d + 'd ' + pad(h) + 'h ' + pad(m) + 'm';
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+
+  function formatRoomCountdown(room) {
+    if (!room || (!room.startsAt && !room.endsAt)) return null;
+    const now = Date.now();
+    const startMs = room.startsAt ? new Date(room.startsAt).getTime() : 0;
+    const endMs = room.endsAt ? new Date(room.endsAt).getTime() : 0;
+    if (startMs && now < startMs) {
+      return { state: 'upcoming', urgent: false, label: 'Starts in ' + formatDuration(startMs - now), remainingMs: startMs - now };
+    }
+    if (endMs && now < endMs) {
+      const left = endMs - now;
+      return { state: 'live', urgent: left <= 3600000, label: 'Ends in ' + formatDuration(left), remainingMs: left };
+    }
+    if (endMs && now >= endMs) {
+      return { state: 'ended', urgent: false, label: 'Ended', remainingMs: 0 };
+    }
+    return { state: 'live', urgent: false, label: 'Live now', remainingMs: 0 };
+  }
+
+  function tickHackathonTimers() {
+    const pill = document.getElementById('hackathon-timer-bar');
+    const me = SkillSync.getCurrentUser();
+    if (!me || typeof SkillSync.getActiveHackathonTimers !== 'function') return;
+    const rooms = SkillSync.getActiveHackathonTimers(me.id);
+    if (!rooms.length) {
+      if (pill) pill.hidden = true;
+      return;
+    }
+
+    let fired = {};
+    try { fired = JSON.parse(localStorage.getItem('skillsync.timerAlerts.v1') || '{}'); } catch (e) { fired = {}; }
+    let changed = false;
+    const now = Date.now();
+
+    function fireAlert(room, key, title, body) {
+      const fullKey = me.id + ':' + room.id + ':' + key;
+      if (fired[fullKey]) return;
+      fired[fullKey] = true;
+      changed = true;
+      const ntf = { id: 'tm_' + Date.now(), userId: me.id, kind: 'timer', title, body, link: 'chat.html#' + room.id, read: false, createdAt: new Date().toISOString() };
+      showNotifPopup(ntf);
+      if (typeof SkillSync.pushNotification === 'function') {
+        SkillSync.pushNotification({ userId: me.id, kind: 'timer', title, body, link: 'chat.html#' + room.id });
+      }
+    }
+
+    rooms.forEach((room) => {
+      const startMs = room.startsAt ? new Date(room.startsAt).getTime() : 0;
+      const endMs = room.endsAt ? new Date(room.endsAt).getTime() : 0;
+      const evTitle = room.eventName || room.title;
+      if (startMs && now >= startMs && now - startMs < 1800000 && (!endMs || now < endMs)) {
+        fireAlert(room, 'started', evTitle + ' Started!', 'Your hackathon room "' + room.title + '" is live now.');
+      }
+      if (endMs && now < endMs) {
+        const left = endMs - now;
+        if (left <= 3600000 && left > 900000) {
+          fireAlert(room, '1h', '1 Hour Left!', evTitle + ' ends in under 1 hour. Push your final updates!');
+        } else if (left <= 900000) {
+          fireAlert(room, '15m', '15 Mins Left!', evTitle + ' is almost over — prepare your submission!');
+        }
+      } else if (endMs && now >= endMs && now - endMs < 1800000) {
+        fireAlert(room, 'ended', evTitle + ' Ended', 'Time is up for "' + room.title + '".');
+      }
+    });
+
+    if (changed) localStorage.setItem('skillsync.timerAlerts.v1', JSON.stringify(fired));
+
+    if (!pill) return;
+    const primary = rooms[0];
+    const info = formatRoomCountdown(primary);
+    if (!info) {
+      pill.hidden = true;
+      return;
+    }
+    pill.hidden = false;
+    pill.href = 'chat.html#' + primary.id;
+    pill.classList.toggle('urgent', !!info.urgent);
+    pill.innerHTML = '<i data-lucide="alarm-clock" style="width:14px;height:14px"></i><span>' + escapeHtml(primary.eventName || primary.title) + '</span><span class="mono">' + escapeHtml(info.label) + '</span>';
+    icons();
   }
 
   function injectNav() {
     const me = SkillSync.getCurrentUser();
-    if (!me || document.getElementById('app-nav')) return;
+    if (!me || document.getElementById('app-sidebar')) return;
     const count = SkillSync.pendingIncomingCount(me.id);
     const chatCount = typeof SkillSync.unreadChatCount === 'function' ? SkillSync.unreadChatCount(me.id) : 0;
     const notifCount = typeof SkillSync.unreadNotificationCount === 'function' ? SkillSync.unreadNotificationCount(me.id) : 0;
     const file = currentFile();
-    const links = [
-      ['find-projects.html', 'compass', 'Find Projects'],
-      ['events.html', 'trophy', 'Events'],
-      ['find-teammates.html', 'users', 'Find Teammates'],
-      ['leaderboard.html', 'award', 'Leaderboard'],
-      ['requests.html', 'inbox', 'Requests'],
-      ['dashboard.html', 'layout-dashboard', 'Dashboard'],
-      ['chat.html', 'message-square', 'Chat'],
-      ['skills.html', 'sparkles', 'My Skills']
+    const groups = [
+      {
+        label: 'Discover',
+        items: [
+          ['feed.html', 'newspaper', 'Feed'],
+          ['find-projects.html', 'compass', 'Find Projects'],
+          ['events.html', 'trophy', 'Events & Rooms'],
+          ['find-teammates.html', 'users', 'Find Teammates'],
+          ['leaderboard.html', 'award', 'Leaderboard'],
+          ['courses.html', 'book-open', 'Courses']
+        ]
+      },
+      {
+        label: 'Workspace',
+        items: [
+          ['requests.html', 'inbox', 'Requests'],
+          ['dashboard.html', 'layout-dashboard', 'Dashboard'],
+          ['chat.html', 'message-square', 'Chat'],
+          ['skills.html', 'sparkles', 'My Skills']
+        ]
+      }
     ];
-    const linkHtml = links.map((item) => {
-      const active = file === item[0] ? ' active' : '';
-      const current = file === item[0] ? ' aria-current="page"' : '';
-      let pill = '';
-      if (item[0] === 'requests.html') pill = '<span class="count-pill" id="req-count"' + (count ? '' : ' hidden') + '>' + count + '</span>';
-      if (item[0] === 'chat.html') pill = '<span class="count-pill" id="chat-count"' + (chatCount ? '' : ' hidden') + '>' + chatCount + '</span>';
-      return '<a href="' + item[0] + '" data-nav="' + item[0] + '" class="' + active.trim() + '"' + current + '><i data-lucide="' + item[1] + '"></i><span>' + item[2] + '</span>' + pill + '</a>';
+    const groupsHtml = groups.map((group) => {
+      const itemsHtml = group.items.map((item) => {
+        const active = file === item[0] ? ' active' : '';
+        const current = file === item[0] ? ' aria-current="page"' : '';
+        let pill = '';
+        if (item[0] === 'requests.html') pill = '<span class="count-pill" id="req-count"' + (count ? '' : ' hidden') + '>' + count + '</span>';
+        if (item[0] === 'chat.html') pill = '<span class="count-pill" id="chat-count"' + (chatCount ? '' : ' hidden') + '>' + chatCount + '</span>';
+        return '<a href="' + item[0] + '" data-nav="' + item[0] + '" class="' + active.trim() + '"' + current + '><i data-lucide="' + item[1] + '"></i><span>' + item[2] + '</span>' + pill + '</a>';
+      }).join('');
+      return '<div><div class="nav-group-label">' + group.label + '</div><div class="nav-links">' + itemsHtml + '</div></div>';
     }).join('');
     const createActive = file === 'create-project.html' ? ' active-page' : '';
+    const brandSvg = '<svg viewBox="0 0 40 40" width="22" height="22"><defs><linearGradient id="nav-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#80f5fc"/><stop offset="1" stop-color="#7391ff"/></linearGradient><linearGradient id="nav-violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a4a0ff"/><stop offset="1" stop-color="#6755e9"/></linearGradient></defs><path d="M34 3H17L2 18l10 10 6-6-4-4 8-8h12z" fill="url(#nav-blue)"/><path d="M6 37h17l15-15-10-10-6 6 4 4-8 8H6z" fill="url(#nav-violet)"/></svg>';
     const html = [
-      '<div class="nav-wrap" id="app-nav">',
-      '<nav class="nav" aria-label="Primary">',
-      '<a class="brand" href="find-projects.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="22" height="22"><defs><linearGradient id="nav-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#80f5fc"/><stop offset="1" stop-color="#7391ff"/></linearGradient><linearGradient id="nav-violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a4a0ff"/><stop offset="1" stop-color="#6755e9"/></linearGradient></defs><path d="M34 3H17L2 18l10 10 6-6-4-4 8-8h12z" fill="url(#nav-blue)"/><path d="M6 37h17l15-15-10-10-6 6 4 4-8 8H6z" fill="url(#nav-violet)"/></svg></span><span>SkillSync</span></a>',
-      '<button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false"><i data-lucide="menu"></i></button>',
-      '<div class="nav-center" id="nav-center">',
-      '<div class="nav-links">' + linkHtml + '</div>',
+      '<aside class="sidebar" id="app-sidebar" aria-label="Primary">',
+      '<div class="sidebar-head">',
+      '<a class="brand" href="feed.html"><span class="brand-mark" aria-hidden="true">' + brandSvg + '</span><span>SkillSync</span></a>',
+      '<button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close navigation"><i data-lucide="x"></i></button>',
+      '</div>',
       '<a class="btn btn-primary create-link' + createActive + '" href="create-project.html"><i data-lucide="plus"></i> Create Project</a>',
+      '<div class="sidebar-scroll">' + groupsHtml + '</div>',
+      '<div class="sidebar-foot">',
+      '<a href="skills.html" class="row" style="flex:1;min-width:0;text-decoration:none">' + avatar(me.name, 34) + '<div style="min-width:0"><strong class="ellipsis" style="display:block;font-size:13px">' + escapeHtml(me.name) + '</strong><div class="faint tiny ellipsis">' + escapeHtml(me.college || me.status || 'Campus builder') + '</div></div></a>',
+      '<button type="button" class="icon-btn" id="sidebar-logout" title="Log out" aria-label="Log out"><i data-lucide="log-out"></i></button>',
+      '</div>',
+      '</aside>',
+      '<div class="sidebar-backdrop" id="sidebar-backdrop"></div>',
+      '<header class="topbar" id="app-topbar">',
+      '<div class="topbar-left">',
+      '<button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false"><i data-lucide="menu"></i></button>',
+      '<a class="brand mobile-brand" href="feed.html"><span class="brand-mark" aria-hidden="true">' + brandSvg + '</span><span>SkillSync</span></a>',
+      '<a class="timer-pill" id="hackathon-timer-bar" href="events.html" hidden></a>',
       '</div>',
       '<div class="nav-actions">',
-      '<a class="btn btn-primary create-link desktop-create' + createActive + '" href="create-project.html"><i data-lucide="plus"></i> Create Project</a>',
       '<div class="notif-wrap" id="notif-wrap">',
       '<button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><i data-lucide="bell"></i><span class="notif-badge" id="notif-count"' + (notifCount ? '' : ' hidden') + '>' + notifCount + '</span></button>',
       '<div class="notif-menu" id="notif-menu">',
@@ -311,25 +430,30 @@ const UI = (() => {
       '</div>',
       '</div>',
       '</div>',
-      '</nav>',
-      '</div>'
+      '</header>'
     ].join('');
     document.body.insertAdjacentHTML('afterbegin', html);
+    const sidebar = document.getElementById('app-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
     const toggle = document.getElementById('nav-toggle');
-    const center = document.getElementById('nav-center');
+    const closeBtn = document.getElementById('sidebar-close');
     const dropdown = document.getElementById('user-dropdown');
     const avatarBtn = document.getElementById('nav-avatar');
     const notifBtn = document.getElementById('notif-btn');
     const notifMenu = document.getElementById('notif-menu');
     const notifWrap = document.getElementById('notif-wrap');
     renderNotifications(me);
-    toggle.addEventListener('click', () => {
-      const open = center.classList.toggle('open');
+    tickHackathonTimers();
+
+    function setSidebar(open) {
+      sidebar.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      toggle.innerHTML = '<i data-lucide="' + (open ? 'x' : 'menu') + '"></i>';
-      icons();
-    });
+    }
+    toggle.addEventListener('click', () => setSidebar(!sidebar.classList.contains('open')));
+    closeBtn.addEventListener('click', () => setSidebar(false));
+    backdrop.addEventListener('click', () => setSidebar(false));
+
     notifBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       dropdown.classList.remove('open');
@@ -359,12 +483,14 @@ const UI = (() => {
       const open = dropdown.classList.toggle('open');
       avatarBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
-    document.getElementById('logout-btn').addEventListener('click', async () => {
+    async function handleLogout() {
       if (typeof sb !== 'undefined') await sb.auth.signOut();
       SkillSync.logout();
       flash('Signed out.', 'info');
       window.location.href = 'login.html';
-    });
+    }
+    document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('sidebar-logout').addEventListener('click', handleLogout);
     document.addEventListener('click', (event) => {
       if (!document.getElementById('user-menu').contains(event.target)) dropdown.classList.remove('open');
       if (notifWrap && !notifWrap.contains(event.target)) {
@@ -373,10 +499,7 @@ const UI = (() => {
       }
     });
     window.addEventListener('resize', () => {
-      if (window.innerWidth > 980) {
-        center.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (window.innerWidth > 980) setSidebar(false);
     });
   }
 
@@ -627,17 +750,43 @@ const UI = (() => {
       : '<span class="faint tiny">No interests listed</span>';
     const linksHtml = socialLinks(person) || '<span class="faint tiny">No public links added</span>';
 
+    const activity = typeof SkillSync.getUserActivity === 'function' ? SkillSync.getUserActivity(person.id) : { rooms: [], projects: [], posts: [] };
+    const roomItems = activity.rooms.map((r) => '<div class="activity-item"><div class="between"><strong>' + escapeHtml(r.title) + '</strong>' + projectBadge(r.status) + '</div><div class="faint tiny mt-2"><span class="badge badge-indigo">' + escapeHtml(r.eventName || 'Hackathon') + '</span> · ' + ((r.team || []).find((m) => m.userId === person.id)?.role || 'Member') + '</div></div>').join('');
+    const projItems = activity.projects.map((p) => '<div class="activity-item"><div class="between"><strong>' + escapeHtml(p.title) + '</strong>' + projectBadge(p.status) + '</div><div class="faint tiny mt-2">' + escapeHtml(p.category) + ' · ' + ((p.team || []).find((m) => m.userId === person.id)?.role || 'Member') + '</div></div>').join('');
+    const postItems = activity.posts.slice(0, 4).map((post) => '<div class="activity-item"><div class="between"><strong>Achievement Post</strong><span class="faint tiny">' + escapeHtml(timeAgo(post.createdAt)) + '</span></div><p class="muted tiny mt-2">' + escapeHtml(post.caption || 'Shared a photo') + '</p></div>').join('');
+    const activityHtml = (roomItems || projItems || postItems)
+      ? [
+        roomItems ? '<div class="label">Hackathons &amp; Event Rooms</div><div class="stack mt-2" style="gap:8px">' + roomItems + '</div>' : '',
+        projItems ? '<div class="label mt-4">Projects</div><div class="stack mt-2" style="gap:8px">' + projItems + '</div>' : '',
+        postItems ? '<div class="label mt-4">Recent Feed Posts</div><div class="stack mt-2" style="gap:8px">' + postItems + '</div>' : ''
+      ].join('')
+      : '<p class="faint tiny">No projects, hackathons, or posts logged yet.</p>';
+
     openModal({
       title: person.name || 'Student Profile',
       html: [
         '<div class="row start">', avatar(person.name, 56),
         '<div><div class="row wrap">' + statusBadge(person.status) + likeButton(person.id) + '</div><div class="muted tiny mt-2">' + escapeHtml(line) + '</div><div class="faint tiny mt-2">' + escapeHtml(person.email || '') + '</div></div>',
         '</div>',
-        '<div class="mt-4"><div class="label">Bio</div><p class="mt-2">' + escapeHtml(person.bio || 'No bio added yet.') + '</p></div>',
+        '<div class="tabs mt-4" role="tablist"><button type="button" class="tab active" data-prof-tab="overview">Overview</button><button type="button" class="tab" data-prof-tab="activity">Recent Activity (' + (activity.rooms.length + activity.projects.length + activity.posts.length) + ')</button></div>',
+        '<div id="prof-pane-overview">',
+        '<div class="mt-3"><div class="label">Bio</div><p class="mt-2">' + escapeHtml(person.bio || 'No bio added yet.') + '</p></div>',
         '<div class="mt-4"><div class="label">Skills</div><div class="tags mt-2">' + skillsHtml + '</div></div>',
         '<div class="mt-4"><div class="label">Interests</div><div class="tags mt-2">' + interestsHtml + '</div></div>',
-        '<div class="mt-4 between wrap"><div class="socials">' + linksHtml + '</div><button type="button" class="btn btn-ghost btn-sm" data-close="true">Close</button></div>'
-      ].join('')
+        '<div class="mt-4 between wrap"><div class="socials">' + linksHtml + '</div><button type="button" class="btn btn-ghost btn-sm" data-close="true">Close</button></div>',
+        '</div>',
+        '<div id="prof-pane-activity" hidden>' + activityHtml + '<div class="modal-actions"><button type="button" class="btn btn-ghost btn-sm" data-close="true">Close</button></div></div>'
+      ].join(''),
+      onMount(root) {
+        root.querySelectorAll('[data-prof-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-prof-tab');
+            root.querySelectorAll('[data-prof-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+            root.querySelector('#prof-pane-overview').hidden = tab !== 'overview';
+            root.querySelector('#prof-pane-activity').hidden = tab !== 'activity';
+          });
+        });
+      }
     });
   }
 
@@ -695,6 +844,7 @@ const UI = (() => {
           if (updated) syncChrome();
         });
       }
+      setInterval(tickHackathonTimers, 1000);
     }
     bindSpotlight();
     bindKeys();
@@ -746,6 +896,7 @@ const UI = (() => {
     requestBadge,
     statusBadge,
     likeButton,
+    formatRoomCountdown,
     categoryIcon,
     timeAgo,
     prettyDate,

@@ -439,6 +439,8 @@ const SkillSync = (() => {
       roles: roleNames.map((name) => ({ id: uid('r'), name, open: true })),
       status: 'Ideation',
       deadline: String(input.deadline || ''),
+      startsAt: String(input.startsAt || ''),
+      endsAt: String(input.endsAt || ''),
       createdAt: new Date().toISOString(),
       team: [{ userId: ownerId, role: 'Project Lead' }],
       tasks: []
@@ -705,6 +707,8 @@ const SkillSync = (() => {
         roles: project.roles || [],
         status: project.status || 'Ideation',
         deadline: project.deadline || '',
+        starts_at: project.startsAt || '',
+        ends_at: project.endsAt || '',
         created_at: project.createdAt || new Date().toISOString(),
         team: project.team || [],
         tasks: project.tasks || []
@@ -753,6 +757,7 @@ const SkillSync = (() => {
         { data: cloudRequests, error: reqErr },
         { data: cloudMessages, error: msgErr },
         { data: cloudLikes, error: likeErr },
+        { data: cloudPosts, error: postErr },
         { data: authData }
       ] = await Promise.all([
         sb.from('profiles').select('*'),
@@ -760,12 +765,14 @@ const SkillSync = (() => {
         sb.from('requests').select('*').order('created_at', { ascending: false }),
         sb.from('messages').select('*').order('created_at', { ascending: true }),
         sb.from('profile_likes').select('*'),
+        sb.from('posts').select('*').order('created_at', { ascending: false }).limit(50),
         sb.auth.getSession()
       ]);
       const db = getDB();
       db.messages = Array.isArray(db.messages) ? db.messages : [];
       db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
       db.likes = Array.isArray(db.likes) ? db.likes : [];
+      db.posts = Array.isArray(db.posts) ? db.posts : [];
       if (!pErr && Array.isArray(profiles)) {
         profiles.forEach((p) => {
           const email = String(p.email || '').trim().toLowerCase();
@@ -822,6 +829,8 @@ const SkillSync = (() => {
             roles: Array.isArray(cp.roles) ? cp.roles : [],
             status: cp.status || 'Ideation',
             deadline: cp.deadline || '',
+            startsAt: cp.starts_at || '',
+            endsAt: cp.ends_at || '',
             createdAt: cp.created_at,
             team: Array.isArray(cp.team) ? cp.team : [],
             tasks: Array.isArray(cp.tasks) ? cp.tasks : []
@@ -857,11 +866,33 @@ const SkillSync = (() => {
             userId: cm.user_id,
             userName: cm.user_name,
             text: cm.text,
+            fileName: cm.file_name || '',
+            fileType: cm.file_type || '',
+            fileSize: cm.file_size || 0,
+            fileUrl: cm.file_url || '',
             createdAt: cm.created_at
           };
           const idx = db.messages.findIndex((m) => m.id === cm.id);
           if (idx >= 0) db.messages[idx] = mapped;
           else db.messages.push(mapped);
+        });
+      }
+      if (!postErr && Array.isArray(cloudPosts)) {
+        cloudPosts.forEach((cp) => {
+          const mapped = {
+            id: cp.id,
+            userId: cp.user_id,
+            userName: cp.user_name,
+            userCollege: cp.user_college || '',
+            caption: cp.caption || '',
+            imageUrl: cp.image_url || '',
+            tag: cp.tag || '',
+            likedBy: Array.isArray(cp.liked_by) ? cp.liked_by : [],
+            createdAt: cp.created_at
+          };
+          const idx = db.posts.findIndex((p) => p.id === cp.id);
+          if (idx >= 0) db.posts[idx] = mapped;
+          else db.posts.unshift(mapped);
         });
       }
       if (authData && authData.session && authData.session.user) {
@@ -910,9 +941,10 @@ const SkillSync = (() => {
       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   }
 
-  async function sendMessage(projectId, text, user) {
+  async function sendMessage(projectId, text, user, fileMeta) {
     const clean = String(text || '').trim().slice(0, 400);
-    if (!clean) return { ok: false, message: 'Write a message first.' };
+    const hasFile = fileMeta && fileMeta.fileUrl;
+    if (!clean && !hasFile) return { ok: false, message: 'Write a message or attach a file first.' };
     const db = getDB();
     const project = db.projects.find((p) => p.id === projectId);
     if (!project || !memberOf(project, user.id)) {
@@ -924,6 +956,10 @@ const SkillSync = (() => {
       userId: user.id,
       userName: user.name || 'Teammate',
       text: clean,
+      fileName: hasFile ? String(fileMeta.fileName || 'attachment').slice(0, 120) : '',
+      fileType: hasFile ? String(fileMeta.fileType || '') : '',
+      fileSize: hasFile ? Number(fileMeta.fileSize || 0) : 0,
+      fileUrl: hasFile ? String(fileMeta.fileUrl) : '',
       createdAt: new Date().toISOString()
     };
     db.messages = db.messages || [];
@@ -938,6 +974,10 @@ const SkillSync = (() => {
           user_id: msg.userId,
           user_name: msg.userName,
           text: msg.text,
+          file_name: msg.fileName,
+          file_type: msg.fileType,
+          file_size: msg.fileSize,
+          file_url: msg.fileUrl,
           created_at: msg.createdAt
         });
         if (error) return { ok: false, message: error.message };
@@ -947,12 +987,13 @@ const SkillSync = (() => {
     }
     const recipients = new Set([project.ownerId, ...(project.team || []).map((m) => m.userId)]);
     recipients.delete(user.id);
+    const previewBody = (user.name || 'Teammate') + ': ' + (clean || ('Shared file ' + msg.fileName));
     recipients.forEach((recipientId) => {
       pushNotification({
         userId: recipientId,
         kind: 'chat',
         title: project.title,
-        body: (user.name || 'Teammate') + ': ' + clean,
+        body: previewBody,
         link: 'chat.html#' + project.id
       });
     });
@@ -1138,6 +1179,10 @@ const SkillSync = (() => {
               userId: cm.user_id,
               userName: cm.user_name,
               text: cm.text,
+              fileName: cm.file_name || '',
+              fileType: cm.file_type || '',
+              fileSize: cm.file_size || 0,
+              fileUrl: cm.file_url || '',
               createdAt: cm.created_at
             };
             db.messages.push(mapped);
@@ -1220,6 +1265,123 @@ const SkillSync = (() => {
     }).sort((a, b) => b.score - a.score || b.completedTasks - a.completedTasks || b.likes - a.likes);
   }
 
+  function getPosts() {
+    const db = getDB();
+    return (Array.isArray(db.posts) ? db.posts : [])
+      .slice()
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  async function createPost(input, user) {
+    const caption = String(input.caption || '').trim().slice(0, 600);
+    const imageUrl = String(input.imageUrl || '');
+    const tag = String(input.tag || '').trim().slice(0, 60);
+    if (caption.length < 4 && !imageUrl) {
+      return { ok: false, message: 'Write a short update or attach a photo first.' };
+    }
+    const post = {
+      id: uid('post'),
+      userId: user.id,
+      userName: user.name || 'Student',
+      userCollege: user.college || '',
+      caption,
+      imageUrl,
+      tag,
+      likedBy: [],
+      createdAt: new Date().toISOString()
+    };
+    const db = getDB();
+    db.posts = Array.isArray(db.posts) ? db.posts : [];
+    db.posts.unshift(post);
+    persist();
+    if (typeof sb !== 'undefined') {
+      try {
+        const { error } = await sb.from('posts').insert({
+          id: post.id,
+          user_id: post.userId,
+          user_name: post.userName,
+          user_college: post.userCollege,
+          caption: post.caption,
+          image_url: post.imageUrl,
+          tag: post.tag,
+          liked_by: [],
+          created_at: post.createdAt
+        });
+        if (error) return { ok: false, message: error.message };
+      } catch (err) {
+        return { ok: false, message: err.message };
+      }
+    }
+    return { ok: true, post };
+  }
+
+  async function togglePostLike(postId, userId) {
+    const db = getDB();
+    const post = (db.posts || []).find((p) => p.id === postId);
+    if (!post) return { ok: false };
+    post.likedBy = Array.isArray(post.likedBy) ? post.likedBy : [];
+    const idx = post.likedBy.indexOf(userId);
+    if (idx >= 0) post.likedBy.splice(idx, 1);
+    else post.likedBy.push(userId);
+    persist();
+    if (typeof sb !== 'undefined') {
+      try {
+        await sb.from('posts').update({ liked_by: post.likedBy }).eq('id', postId);
+      } catch (err) { /* ignore */ }
+    }
+    return { ok: true, post };
+  }
+
+  async function uploadAttachment(file, bucket) {
+    if (!file) return { ok: false, message: 'No file selected.' };
+    if (typeof sb !== 'undefined') {
+      try {
+        const safeName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const { error } = await sb.storage.from(bucket).upload(safeName, file, { upsert: true });
+        if (!error) {
+          const { data } = sb.storage.from(bucket).getPublicUrl(safeName);
+          if (data && data.publicUrl) return { ok: true, url: data.publicUrl };
+        }
+      } catch (err) { /* fall back to inline encoding */ }
+    }
+    if (file.size > 1500000) {
+      return { ok: false, message: 'File exceeds 1.5 MB inline limit (create Supabase Storage bucket "' + bucket + '" for larger files).' };
+    }
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ ok: true, url: String(reader.result || '') });
+      reader.onerror = () => resolve({ ok: false, message: 'Could not read file.' });
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getActiveHackathonTimers(userId) {
+    const db = getDB();
+    const id = userId || db.currentUserId;
+    if (!id) return [];
+    const now = Date.now();
+    return (db.projects || []).filter((p) => {
+      if (p.kind !== 'room' || p.status === 'Completed' || !memberOf(p, id)) return false;
+      if (!p.startsAt && !p.endsAt) return false;
+      const endMs = p.endsAt ? new Date(p.endsAt).getTime() : 0;
+      if (endMs && endMs + 3600000 < now) return false; // Hide >1h after ending
+      return true;
+    }).sort((a, b) => {
+      const aT = new Date(a.endsAt || a.startsAt).getTime();
+      const bT = new Date(b.endsAt || b.startsAt).getTime();
+      return aT - bT;
+    });
+  }
+
+  function getUserActivity(userId) {
+    const db = getDB();
+    const enrolled = (db.projects || []).filter((p) => memberOf(p, userId));
+    const rooms = enrolled.filter((p) => p.kind === 'room');
+    const projects = enrolled.filter((p) => p.kind !== 'room');
+    const posts = getPosts().filter((post) => post.userId === userId);
+    return { rooms, projects, posts };
+  }
+
   async function saveProfileToSupabase(user) {
     if (typeof sb === 'undefined') return { ok: true };
     const { data: authData } = await sb.auth.getSession();
@@ -1279,6 +1441,13 @@ const SkillSync = (() => {
     getLikeStats,
     toggleLike,
     getLeaderboard,
+    getPosts,
+    createPost,
+    togglePostLike,
+    uploadAttachment,
+    getActiveHackathonTimers,
+    getUserActivity,
+    pushNotification,
     pendingIncomingCount,
     feedStats
   };

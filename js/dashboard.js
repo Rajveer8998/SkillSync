@@ -63,10 +63,14 @@
       const kindBadge = project.kind === 'room'
         ? '<span class="badge badge-indigo"><i data-lucide="trophy" style="width:12px;height:12px;margin-right:4px"></i>' + UI.escape(project.eventName || 'Event Room') + '</span>'
         : '<span class="cat-ico"><i data-lucide="' + UI.categoryIcon(project.category) + '"></i>' + UI.escape(project.category) + '</span>';
+      const timer = project.kind === 'room' ? UI.formatRoomCountdown(project) : null;
+      const timerBadge = timer
+        ? '<span class="badge ' + (timer.urgent ? 'badge-rose' : timer.state === 'live' ? 'badge-emerald' : 'badge-amber') + '"><i data-lucide="alarm-clock" style="width:12px;height:12px;margin-right:4px"></i>' + UI.escape(timer.label) + '</span>'
+        : '';
       const chatLink = '<a class="btn btn-ghost btn-sm" href="chat.html#' + project.id + '"><i data-lucide="message-square"></i> Chat</a>';
       return [
         '<article class="panel glass spotlight" id="' + project.id + '">',
-        '<div class="between start"><div><div class="row wrap">' + UI.projectBadge(project.status) + kindBadge + '</div><h2 class="mt-3">' + UI.escape(project.title) + '</h2><p class="muted mt-2 clamp-2">' + UI.escape(project.description) + '</p></div><div class="row wrap"><span class="mono tiny faint">' + UI.escape(UI.prettyDate(project.deadline)) + '</span>' + chatLink + delBtn + '</div></div>',
+        '<div class="between start"><div><div class="row wrap">' + UI.projectBadge(project.status) + kindBadge + timerBadge + '</div><h2 class="mt-3">' + UI.escape(project.title) + '</h2><p class="muted mt-2 clamp-2">' + UI.escape(project.description) + '</p></div><div class="row wrap"><span class="mono tiny faint">' + UI.escape(UI.prettyDate(project.deadline)) + '</span>' + chatLink + delBtn + '</div></div>',
         '<div class="mt-4"><div class="between"><span class="faint tiny">Progress</span><span class="mono tiny">' + progress + '%</span></div><div class="bar ' + barClass + ' mt-2"><span data-bar="' + progress + '"></span></div></div>',
         switcher,
         '<div class="split-2 mt-4">',

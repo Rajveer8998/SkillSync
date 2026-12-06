@@ -116,9 +116,13 @@
         : '<span class="faint tiny">No skills listed</span>';
       const openRoles = (room.roles || []).filter((r) => r.open);
       const rolesHtml = openRoles.map((r) => '<span class="role-chip">' + UI.escape(r.name) + '</span>').join('') || '<span class="faint tiny">All roles filled</span>';
+      const timer = UI.formatRoomCountdown(room);
+      const timerBadge = timer
+        ? '<span class="badge ' + (timer.urgent ? 'badge-rose' : timer.state === 'live' ? 'badge-emerald' : 'badge-amber') + '"><i data-lucide="alarm-clock" style="width:12px;height:12px;margin-right:4px"></i>' + UI.escape(timer.label) + '</span>'
+        : '';
       return [
         '<article class="card spotlight">',
-        '<div class="between start"><div class="row wrap"><span class="badge badge-indigo"><i data-lucide="trophy" style="width:12px;height:12px;margin-right:4px"></i>' + UI.escape(room.eventName || 'Hackathon') + '</span>' + UI.projectBadge(room.status) + '</div>' + UI.matchRing(match) + '</div>',
+        '<div class="between start"><div class="row wrap"><span class="badge badge-indigo"><i data-lucide="trophy" style="width:12px;height:12px;margin-right:4px"></i>' + UI.escape(room.eventName || 'Hackathon') + '</span>' + UI.projectBadge(room.status) + timerBadge + '</div>' + UI.matchRing(match) + '</div>',
         '<div><h2>' + UI.escape(room.title) + '</h2><p class="muted clamp-3 mt-2">' + UI.escape(room.description) + '</p></div>',
         '<div class="mt-2"><span class="faint tiny">Lead (' + UI.escape(ownerName) + ') brings:</span><div class="tags mt-2">' + ownerSkills + '</div></div>',
         '<div class="mt-2"><span class="faint tiny">Required skills:</span><div class="tags mt-2">' + UI.skillTags(room.skills, user.skills) + '</div></div>',
@@ -130,8 +134,15 @@
     UI.icons();
   }
 
+  function toLocalInput(date) {
+    const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return d.toISOString().slice(0, 16);
+  }
+
   function openCreateRoom() {
     const user = SkillSync.getCurrentUser();
+    const now = new Date();
+    const later = new Date(now.getTime() + 24 * 3600000);
     const mySkillsHtml = (user.skills && user.skills.length)
       ? UI.skillTags(user.skills, user.skills)
       : '<span class="faint tiny">No skills on your profile yet — <a href="skills.html" class="linkish">add them</a>.</span>';
@@ -145,7 +156,10 @@
         '<div class="field mt-3"><span class="label">Required Skills Needed</span><div id="rm-skills"></div></div>',
         '<div class="field mt-3"><span class="label">Open Roles</span><div id="rm-roles"></div></div>',
         '<label class="field mt-3"><span class="label">Idea / What you are building</span><textarea class="control" id="rm-desc" maxlength="400" placeholder="Short pitch so skilled teammates want to join your room..."></textarea></label>',
-        '<label class="field mt-3"><span class="label">Event Date</span><input class="control" id="rm-date" type="date" value="' + UI.localISODate() + '" /></label>',
+        '<div class="two-col mt-3">',
+        '<label class="field"><span class="label">Start Date &amp; Time</span><input class="control" id="rm-start" type="datetime-local" value="' + toLocalInput(now) + '" /></label>',
+        '<label class="field"><span class="label">End Date &amp; Time</span><input class="control" id="rm-end" type="datetime-local" value="' + toLocalInput(later) + '" /></label>',
+        '</div>',
         '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-close="true">Cancel</button><button type="button" class="btn btn-primary" id="save-room">Publish Room</button></div>'
       ].join(''),
       onMount(root) {
@@ -162,6 +176,8 @@
 
         root.querySelector('#save-room').addEventListener('click', async () => {
           const current = SkillSync.getCurrentUser();
+          const startVal = root.querySelector('#rm-start').value;
+          const endVal = root.querySelector('#rm-end').value;
           const result = SkillSync.createProject({
             kind: 'room',
             eventName: root.querySelector('#rm-event').value,
@@ -169,7 +185,9 @@
             description: root.querySelector('#rm-desc').value,
             skills: skillEd.get(),
             roles: roleEd.get(),
-            deadline: root.querySelector('#rm-date').value
+            startsAt: startVal ? new Date(startVal).toISOString() : '',
+            endsAt: endVal ? new Date(endVal).toISOString() : '',
+            deadline: endVal ? endVal.slice(0, 10) : ''
           }, current.id);
 
           if (!result.ok) {
@@ -182,7 +200,8 @@
             return;
           }
           UI.closeModal();
-          UI.toast('Event room published! Teammates can now request to join.', 'success');
+          UI.toast('Event room published! Live timer & alerts are now active.', 'success');
+          UI.syncChrome();
           paintChips();
           render();
         });
