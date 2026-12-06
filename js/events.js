@@ -88,6 +88,7 @@
         room.title,
         room.description,
         owner ? owner.name : '',
+        owner ? (owner.college || '') : '',
         ...(owner ? owner.skills || [] : []),
         ...(room.skills || []),
         ...(room.roles || []).map((r) => r.name)
@@ -122,7 +123,7 @@
         '<div class="mt-2"><span class="faint tiny">Lead (' + UI.escape(ownerName) + ') brings:</span><div class="tags mt-2">' + ownerSkills + '</div></div>',
         '<div class="mt-2"><span class="faint tiny">Required skills:</span><div class="tags mt-2">' + UI.skillTags(room.skills, user.skills) + '</div></div>',
         '<div class="tags">' + rolesHtml + '</div>',
-        '<div class="card-foot"><button type="button" class="row profile-link" data-view-profile="' + room.ownerId + '">' + UI.avatar(ownerName, 30) + '<div class="tiny"><strong>' + UI.escape(ownerName) + '</strong><div class="faint">' + (room.team || []).length + ' in squad</div></div></button>' + actionFor(room, db.requests) + '</div>',
+        '<div class="card-foot"><button type="button" class="row profile-link" data-view-profile="' + room.ownerId + '">' + UI.avatar(ownerName, 30) + '<div class="tiny"><strong>' + UI.escape(ownerName) + '</strong><div class="faint">' + UI.escape(owner && owner.college ? owner.college + ' · ' : '') + (room.team || []).length + ' in squad</div></div></button>' + actionFor(room, db.requests) + '</div>',
         '</article>'
       ].join('');
     }).join('');

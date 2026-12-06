@@ -5,6 +5,7 @@
   const nameInput = document.getElementById('name');
   const branchInput = document.getElementById('branch');
   const yearInput = document.getElementById('year');
+  const collegeInput = document.getElementById('college');
   const statusInput = document.getElementById('status');
   const bioInput = document.getElementById('bio');
   const githubInput = document.getElementById('github');
@@ -14,6 +15,7 @@
   nameInput.value = me.name || '';
   branchInput.value = me.branch || '';
   yearInput.value = me.year || '';
+  collegeInput.value = me.college || '';
   statusInput.value = me.status || 'Available for Hackathons';
   bioInput.value = me.bio || '';
   githubInput.value = me.github || '';
@@ -38,6 +40,7 @@
       email: me.email,
       branch: branchInput.value.trim(),
       year: yearInput.value,
+      college: collegeInput.value.trim(),
       status: statusInput.value,
       bio: bioInput.value.trim(),
       github: githubInput.value.trim(),
@@ -58,7 +61,7 @@
 
   function renderPreview() {
     const user = draft();
-    const line = [user.branch, user.year].filter(Boolean).join(' · ') || 'Branch and year show up here';
+    const line = [user.college, user.branch, user.year].filter(Boolean).join(' · ') || 'College, branch, and year show up here';
     const fit = bestFit(user.skills);
     const fitHtml = fit
       ? '<div class="between mt-4"><div><div class="kicker">Best live fit</div><strong>' + UI.escape(fit.project.title) + '</strong><div class="faint tiny mt-2">' + UI.escape(UI.coveredText(user.skills, fit.project.skills)) + '</div></div>' + UI.matchRing(fit.pct) + '</div>'
@@ -80,7 +83,7 @@
   }
 
   ['input', 'change'].forEach((type) => {
-    [nameInput, branchInput, yearInput, statusInput, bioInput, githubInput, linkedinInput].forEach((input) => {
+    [nameInput, branchInput, yearInput, collegeInput, statusInput, bioInput, githubInput, linkedinInput].forEach((input) => {
       input.addEventListener(type, renderPreview);
     });
   });
@@ -93,6 +96,7 @@
       name: nameInput.value,
       branch: branchInput.value,
       year: yearInput.value,
+      college: collegeInput.value,
       status: statusInput.value,
       bio: bioInput.value,
       github: UI.normalizeUrl(githubInput.value),

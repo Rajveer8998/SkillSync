@@ -25,7 +25,10 @@
       <button type="button" class="tab" id="tab-all" data-mode="all" role="tab" aria-selected="false">All Students</button>
     </div>
     <div class="toolbar">
-      <label class="search"><i data-lucide="search"></i><input id="q" data-search type="search" placeholder="Search name, branch, skill, or interest" aria-label="Search students" /><kbd>/</kbd></label>
+      <label class="search"><i data-lucide="search"></i><input id="q" data-search type="search" placeholder="Search name, college, branch, skill, or interest" aria-label="Search students" /><kbd>/</kbd></label>
+      <select class="control" id="college-filter" aria-label="Filter by college">
+        <option value="all">All Colleges (Inter-College)</option>
+      </select>
     </div>
     <p class="section-label">Skills</p>
     <div class="chips" id="skill-chips"></div>

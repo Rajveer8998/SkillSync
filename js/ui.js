@@ -152,6 +152,7 @@ const UI = (() => {
     if (kind === 'chat') return 'message-square';
     if (kind === 'accepted') return 'check-circle-2';
     if (kind === 'rejected') return 'x-circle';
+    if (kind === 'like') return 'heart';
     return 'inbox';
   }
 
@@ -268,6 +269,7 @@ const UI = (() => {
       ['find-projects.html', 'compass', 'Find Projects'],
       ['events.html', 'trophy', 'Events'],
       ['find-teammates.html', 'users', 'Find Teammates'],
+      ['leaderboard.html', 'award', 'Leaderboard'],
       ['requests.html', 'inbox', 'Requests'],
       ['dashboard.html', 'layout-dashboard', 'Dashboard'],
       ['chat.html', 'message-square', 'Chat'],
@@ -604,12 +606,19 @@ const UI = (() => {
     }).join('');
   }
 
+  function likeButton(userId) {
+    const me = SkillSync.getCurrentUser();
+    const stats = typeof SkillSync.getLikeStats === 'function' ? SkillSync.getLikeStats(userId) : { count: 0, likedByMe: false };
+    const disabled = me && me.id === userId ? ' disabled title="Your profile"' : '';
+    return '<button type="button" class="like-btn' + (stats.likedByMe ? ' liked' : '') + '" data-like-user="' + escapeHtml(userId) + '"' + disabled + '><i data-lucide="heart"></i><span>' + stats.count + '</span></button>';
+  }
+
   function openProfile(userId) {
     const person = SkillSync.userById(userId);
     if (!person) return;
     const me = SkillSync.getCurrentUser();
     const mySkills = me ? me.skills || [] : [];
-    const line = [person.branch, person.year].filter(Boolean).join(' · ') || 'Campus student';
+    const line = [person.college, person.branch, person.year].filter(Boolean).join(' · ') || 'Campus student';
     const skillsHtml = (person.skills && person.skills.length)
       ? skillTags(person.skills, mySkills)
       : '<span class="faint tiny">No skills listed yet</span>';
@@ -622,7 +631,7 @@ const UI = (() => {
       title: person.name || 'Student Profile',
       html: [
         '<div class="row start">', avatar(person.name, 56),
-        '<div><div class="row wrap">' + statusBadge(person.status) + '</div><div class="muted tiny mt-2">' + escapeHtml(line) + '</div><div class="faint tiny mt-2">' + escapeHtml(person.email || '') + '</div></div>',
+        '<div><div class="row wrap">' + statusBadge(person.status) + likeButton(person.id) + '</div><div class="muted tiny mt-2">' + escapeHtml(line) + '</div><div class="faint tiny mt-2">' + escapeHtml(person.email || '') + '</div></div>',
         '</div>',
         '<div class="mt-4"><div class="label">Bio</div><p class="mt-2">' + escapeHtml(person.bio || 'No bio added yet.') + '</p></div>',
         '<div class="mt-4"><div class="label">Skills</div><div class="tags mt-2">' + skillsHtml + '</div></div>',
@@ -689,7 +698,23 @@ const UI = (() => {
     }
     bindSpotlight();
     bindKeys();
-    document.addEventListener('click', (event) => {
+    document.addEventListener('click', async (event) => {
+      const likeBtn = event.target.closest('[data-like-user]');
+      if (likeBtn && typeof SkillSync.toggleLike === 'function') {
+        const targetId = likeBtn.getAttribute('data-like-user');
+        const res = await SkillSync.toggleLike(targetId);
+        if (!res.ok) {
+          toast(res.message, 'error');
+          return;
+        }
+        document.querySelectorAll('[data-like-user="' + targetId + '"]').forEach((btn) => {
+          btn.classList.toggle('liked', res.liked);
+          const span = btn.querySelector('span');
+          if (span) span.textContent = String(res.stats.count);
+        });
+        window.dispatchEvent(new Event('skillsync:sync'));
+        return;
+      }
       const profileBtn = event.target.closest('[data-view-profile]');
       if (!profileBtn) return;
       openProfile(profileBtn.getAttribute('data-view-profile'));
@@ -720,6 +745,7 @@ const UI = (() => {
     projectBadge,
     requestBadge,
     statusBadge,
+    likeButton,
     categoryIcon,
     timeAgo,
     prettyDate,

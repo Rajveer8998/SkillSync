@@ -29,7 +29,10 @@
             <label class="field"><span class="label">Branch</span><input class="control" id="branch" type="text" list="branches" maxlength="48" placeholder="Computer Science" /><datalist id="branches"><option value="Computer Science"></option><option value="Information Technology"></option><option value="Electronics"></option><option value="Design"></option><option value="Mechanical"></option></datalist></label>
             <label class="field"><span class="label">Year</span><select class="control" id="year"><option value="">Select year</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Masters</option></select></label>
           </div>
-          <label class="field"><span class="label">Current status</span><select class="control" id="status"><option>Available for Hackathons</option><option>Looking for Team</option><option>Have an Idea</option><option>Building / Busy</option></select></label>
+          <div class="two-col">
+            <label class="field"><span class="label">College / University</span><input class="control" id="college" type="text" list="colleges" maxlength="80" placeholder="e.g. IIT Delhi, COEP Pune" /><datalist id="colleges"><option value="IIT Delhi"></option><option value="NIT Trichy"></option><option value="BITS Pilani"></option><option value="COEP Pune"></option><option value="VIT Vellore"></option><option value="NID Ahmedabad"></option></datalist></label>
+            <label class="field"><span class="label">Current status</span><select class="control" id="status"><option>Available for Hackathons</option><option>Looking for Team</option><option>Have an Idea</option><option>Building / Busy</option></select></label>
+          </div>
           <label class="field"><span class="label">Bio</span><textarea class="control" id="bio" maxlength="320" placeholder="What do you like to ship with other students?"></textarea><span class="counter"><span id="bio-count">0</span>/320</span></label>
           <div class="two-col">
             <label class="field"><span class="label">GitHub</span><input class="control" id="github" type="text" placeholder="github.com/you" /></label>

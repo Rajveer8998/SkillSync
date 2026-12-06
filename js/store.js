@@ -54,6 +54,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Computer Science',
         year: '3rd Year',
+        college: 'IIT Delhi',
         bio: 'Full-stack builder who would rather ship a thin prototype tonight than a slide deck. I care about fast APIs and interfaces people trust.',
         github: 'https://github.com/aaravmehta',
         linkedin: 'https://www.linkedin.com/in/aaravmehta',
@@ -67,6 +68,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Information Technology',
         year: '2nd Year',
+        college: 'NIT Trichy',
         bio: 'I train small models on messy campus data and stay for the error analysis. Looking for builders who want ML that ships, not just a notebook.',
         github: 'https://github.com/priyasharma',
         linkedin: 'https://www.linkedin.com/in/priyasharma',
@@ -80,6 +82,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Electronics',
         year: '4th Year',
+        college: 'BITS Pilani',
         bio: 'Mobile-first engineer. If the demo does not feel obvious on a phone in thirty seconds, it is not finished.',
         github: 'https://github.com/kabirnair',
         linkedin: 'https://www.linkedin.com/in/kabirnair',
@@ -93,6 +96,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Computer Science',
         year: '3rd Year',
+        college: 'COEP Pune',
         bio: 'Designer who writes the CSS. I join teams when the product needs a point of view, not another component library.',
         github: 'https://github.com/ananyaiyer',
         linkedin: 'https://www.linkedin.com/in/ananyaiyer',
@@ -106,6 +110,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Computer Science',
         year: '2nd Year',
+        college: 'VIT Vellore',
         bio: 'I like the unglamorous parts: schemas, auth, and the deploy that still works after everyone goes home.',
         github: 'https://github.com/rohandas',
         linkedin: 'https://www.linkedin.com/in/rohandas',
@@ -119,6 +124,7 @@ const SkillSync = (() => {
         password: '',
         branch: 'Design',
         year: '3rd Year',
+        college: 'NID Ahmedabad',
         bio: 'Brand and motion designer. I help technical teams look as sharp as their architecture when demo day arrives.',
         github: 'https://github.com/meerakapoor',
         linkedin: 'https://www.linkedin.com/in/meerakapoor',
@@ -367,6 +373,7 @@ const SkillSync = (() => {
       password,
       branch: '',
       year: '',
+      college: '',
       status: 'Available for Hackathons',
       bio: '',
       github: '',
@@ -395,6 +402,7 @@ const SkillSync = (() => {
     me.name = name;
     me.branch = String(patch.branch == null ? me.branch : patch.branch).trim().slice(0, 48);
     me.year = String(patch.year == null ? me.year : patch.year).trim().slice(0, 24);
+    me.college = String(patch.college == null ? (me.college || '') : patch.college).trim().slice(0, 80);
     me.status = String(patch.status == null ? (me.status || 'Available for Hackathons') : patch.status).trim().slice(0, 40);
     me.bio = String(patch.bio == null ? me.bio : patch.bio).trim().slice(0, 320);
     me.github = String(patch.github == null ? me.github : patch.github).trim().slice(0, 160);
@@ -667,6 +675,7 @@ const SkillSync = (() => {
         password: '',
         branch: '',
         year: '',
+        college: '',
         status: 'Available for Hackathons',
         bio: '',
         github: '',
@@ -743,17 +752,20 @@ const SkillSync = (() => {
         { data: cloudProjects, error: projErr },
         { data: cloudRequests, error: reqErr },
         { data: cloudMessages, error: msgErr },
+        { data: cloudLikes, error: likeErr },
         { data: authData }
       ] = await Promise.all([
         sb.from('profiles').select('*'),
         sb.from('projects').select('*').order('created_at', { ascending: false }),
         sb.from('requests').select('*').order('created_at', { ascending: false }),
         sb.from('messages').select('*').order('created_at', { ascending: true }),
+        sb.from('profile_likes').select('*'),
         sb.auth.getSession()
       ]);
       const db = getDB();
       db.messages = Array.isArray(db.messages) ? db.messages : [];
       db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
+      db.likes = Array.isArray(db.likes) ? db.likes : [];
       if (!pErr && Array.isArray(profiles)) {
         profiles.forEach((p) => {
           const email = String(p.email || '').trim().toLowerCase();
@@ -766,6 +778,7 @@ const SkillSync = (() => {
               password: '',
               branch: p.branch || '',
               year: p.year || '',
+              college: p.college || '',
               status: p.status || 'Available for Hackathons',
               bio: p.bio || '',
               github: p.github || '',
@@ -778,6 +791,7 @@ const SkillSync = (() => {
             existing.name = p.name || existing.name;
             existing.branch = p.branch || '';
             existing.year = p.year || '';
+            existing.college = p.college || existing.college || '';
             existing.status = p.status || existing.status || 'Available for Hackathons';
             existing.bio = p.bio || '';
             existing.github = p.github || '';
@@ -786,6 +800,13 @@ const SkillSync = (() => {
             existing.skills = Array.isArray(p.skills) ? p.skills : [];
           }
         });
+      }
+      if (!likeErr && Array.isArray(cloudLikes)) {
+        db.likes = cloudLikes.map((l) => ({
+          fromUserId: l.from_user_id,
+          toUserId: l.to_user_id,
+          createdAt: l.created_at
+        }));
       }
       if (!projErr && Array.isArray(cloudProjects)) {
         cloudProjects.forEach((cp) => {
@@ -1131,6 +1152,74 @@ const SkillSync = (() => {
     }
   }
 
+  function getLikeStats(userId) {
+    const db = getDB();
+    const likes = Array.isArray(db.likes) ? db.likes : [];
+    const me = db.currentUserId;
+    const count = likes.filter((l) => l.toUserId === userId).length;
+    const likedByMe = !!me && likes.some((l) => l.fromUserId === me && l.toUserId === userId);
+    return { count, likedByMe };
+  }
+
+  async function toggleLike(toUserId) {
+    const db = getDB();
+    const me = getCurrentUser();
+    if (!me) return { ok: false, message: 'Sign in first.' };
+    if (!toUserId || toUserId === me.id) return { ok: false, message: 'You cannot like your own profile.' };
+    db.likes = Array.isArray(db.likes) ? db.likes : [];
+    const idx = db.likes.findIndex((l) => l.fromUserId === me.id && l.toUserId === toUserId);
+    let liked = false;
+    if (idx >= 0) {
+      db.likes.splice(idx, 1);
+      persist();
+      if (typeof sb !== 'undefined') {
+        try {
+          await sb.from('profile_likes').delete().match({ from_user_id: me.id, to_user_id: toUserId });
+        } catch (err) { /* ignore */ }
+      }
+    } else {
+      liked = true;
+      const entry = { fromUserId: me.id, toUserId, createdAt: new Date().toISOString() };
+      db.likes.push(entry);
+      persist();
+      if (typeof sb !== 'undefined') {
+        try {
+          const { error } = await sb.from('profile_likes').insert({
+            from_user_id: me.id,
+            to_user_id: toUserId,
+            created_at: entry.createdAt
+          });
+          if (error) return { ok: false, message: error.message };
+        } catch (err) {
+          return { ok: false, message: err.message };
+        }
+      }
+      pushNotification({
+        userId: toUserId,
+        kind: 'like',
+        title: 'Profile appreciated!',
+        body: me.name + ' liked your profile.',
+        link: 'leaderboard.html'
+      });
+    }
+    return { ok: true, liked, stats: getLikeStats(toUserId) };
+  }
+
+  function getLeaderboard() {
+    const db = getDB();
+    return (db.users || []).map((user) => {
+      const userProjects = (db.projects || []).filter((p) => memberOf(p, user.id));
+      const completedProjects = userProjects.filter((p) => p.status === 'Completed').length;
+      const activeProjects = userProjects.filter((p) => p.status !== 'Completed').length;
+      const completedTasks = userProjects.reduce((sum, p) => {
+        return sum + (p.tasks || []).filter((t) => t.done).length;
+      }, 0);
+      const likes = getLikeStats(user.id).count;
+      const score = (completedProjects * 50) + (activeProjects * 20) + (completedTasks * 10) + (likes * 5);
+      return { user, completedProjects, activeProjects, completedTasks, likes, score };
+    }).sort((a, b) => b.score - a.score || b.completedTasks - a.completedTasks || b.likes - a.likes);
+  }
+
   async function saveProfileToSupabase(user) {
     if (typeof sb === 'undefined') return { ok: true };
     const { data: authData } = await sb.auth.getSession();
@@ -1141,6 +1230,7 @@ const SkillSync = (() => {
       email: user.email,
       branch: user.branch || '',
       year: user.year || '',
+      college: user.college || '',
       status: user.status || 'Available for Hackathons',
       bio: user.bio || '',
       github: user.github || '',
@@ -1186,6 +1276,9 @@ const SkillSync = (() => {
     markAllNotificationsRead,
     markChatNotificationsRead,
     subscribeNotifications,
+    getLikeStats,
+    toggleLike,
+    getLeaderboard,
     pendingIncomingCount,
     feedStats
   };

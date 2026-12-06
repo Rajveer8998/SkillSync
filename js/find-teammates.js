@@ -6,6 +6,7 @@
   const interestsOn = new Set();
   const grid = document.getElementById('grid');
   const queryInput = document.getElementById('q');
+  const collegeFilter = document.getElementById('college-filter');
   let mode = 'recommended';
 
   const TRACKS = {
@@ -102,15 +103,24 @@
   function render() {
     const user = SkillSync.getCurrentUser();
     const query = queryInput.value.trim().toLowerCase();
+    const collegeChoice = collegeFilter ? collegeFilter.value : 'all';
     const skillNeed = Array.from(skillsOn).map((item) => item.toLowerCase());
     const interestNeed = Array.from(interestsOn).map((item) => item.toLowerCase());
     let people = SkillSync.getDB().users.filter((person) => person.id !== user.id).filter((person) => {
       const skills = (person.skills || []).map((item) => item.toLowerCase());
       const interests = (person.interests || []).map((item) => item.toLowerCase());
+      const personCollege = String(person.college || '').trim();
+      if (collegeChoice === 'mine') {
+        if (!user.college || personCollege.toLowerCase() !== user.college.trim().toLowerCase()) return false;
+      } else if (collegeChoice === 'inter') {
+        if (user.college && personCollege.toLowerCase() === user.college.trim().toLowerCase()) return false;
+      } else if (collegeChoice !== 'all') {
+        if (personCollege.toLowerCase() !== collegeChoice.toLowerCase()) return false;
+      }
       if (skillNeed.length && !skillNeed.some((item) => skills.indexOf(item) >= 0)) return false;
       if (interestNeed.length && !interestNeed.some((item) => interests.indexOf(item) >= 0)) return false;
       if (!query) return true;
-      const hay = [person.name, person.branch, person.year, person.status || '', person.bio, ...(person.skills || []), ...(person.interests || [])].join(' ').toLowerCase();
+      const hay = [person.name, person.college || '', person.branch, person.year, person.status || '', person.bio, ...(person.skills || []), ...(person.interests || [])].join(' ').toLowerCase();
       return hay.indexOf(query) >= 0;
     });
     const ranked = people.map((person) => ({ person, rec: evaluateMatch(user, person) }));
@@ -119,13 +129,13 @@
     }
     document.getElementById('count').textContent = ranked.length + (ranked.length === 1 ? ' student' : ' students') + (mode === 'recommended' ? ' · sorted by best complementary fit' : '');
     if (!ranked.length) {
-      grid.innerHTML = UI.emptyState({ icon: 'users', title: 'No students match', text: 'Clear a chip or search for a different skill.' });
+      grid.innerHTML = UI.emptyState({ icon: 'users', title: 'No students match', text: 'Clear a chip or search for a different skill or college.' });
       UI.icons();
       return;
     }
     grid.innerHTML = ranked.map(({ person, rec }) => {
       const shared = (person.skills || []).filter((skill) => (user.skills || []).some((mine) => mine.toLowerCase() === skill.toLowerCase())).length;
-      const line = [person.branch, person.year].filter(Boolean).join(' · ');
+      const line = [person.college, person.branch, person.year].filter(Boolean).join(' · ');
       const recBadge = rec.reason
         ? '<p class="hint mt-2"><span class="badge badge-indigo">Recommended</span> ' + UI.escape(rec.reason) + '</p>'
         : '';
@@ -139,7 +149,7 @@
         '<div class="tags mt-3">' + (UI.skillTags(person.skills, user.skills) || '<span class="faint tiny">No skills listed</span>') + '</div>',
         '<p class="faint tiny mt-2">' + shared + ' skill' + (shared === 1 ? '' : 's') + ' in common</p>',
         '<div class="tags mt-3">' + (person.interests || []).map((item) => '<span class="interest">' + UI.escape(item) + '</span>').join('') + '</div>',
-        '<div class="card-foot"><div class="socials">' + (UI.socialLinks(person) || '<span class="faint tiny">No public links</span>') + '</div>',
+        '<div class="card-foot"><div class="row wrap">' + UI.likeButton(person.id) + '<div class="socials">' + UI.socialLinks(person) + '</div></div>',
         '<div class="row wrap"><button type="button" class="btn btn-ghost btn-sm" data-view-profile="' + person.id + '">Profile</button><button type="button" class="btn btn-primary btn-sm" data-invite="' + person.id + '">Invite to Project</button></div></div>',
         '</article>'
       ].join('');
@@ -214,11 +224,32 @@
     const others = SkillSync.getDB().users.filter((user) => user.id !== current.id);
     paintChips('skill-chips', unique(others, (user) => user.skills || []), skillsOn);
     paintChips('interest-chips', unique(others, (user) => user.interests || []), interestsOn);
+    if (collegeFilter) {
+      const prev = collegeFilter.value;
+      const colleges = [];
+      const seen = new Set();
+      SkillSync.getDB().users.forEach((u) => {
+        const c = String(u.college || '').trim();
+        if (c && !seen.has(c.toLowerCase())) {
+          seen.add(c.toLowerCase());
+          colleges.push(c);
+        }
+      });
+      colleges.sort((a, b) => a.localeCompare(b));
+      collegeFilter.innerHTML = [
+        '<option value="all">All Colleges (Inter-College)</option>',
+        current.college ? '<option value="mine">My College (' + UI.escape(current.college) + ')</option>' : '',
+        current.college ? '<option value="inter">Other Colleges Only</option>' : '',
+        ...colleges.map((c) => '<option value="' + UI.escape(c) + '">' + UI.escape(c) + '</option>')
+      ].join('');
+      if (Array.from(collegeFilter.options).some((o) => o.value === prev)) collegeFilter.value = prev;
+    }
   }
 
   refreshChips();
   bindChips('skill-chips', skillsOn);
   bindChips('interest-chips', interestsOn);
+  if (collegeFilter) collegeFilter.addEventListener('change', render);
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       mode = btn.getAttribute('data-mode');
