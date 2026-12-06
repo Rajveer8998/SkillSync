@@ -88,7 +88,7 @@
     }
 
     UI.flash('Account created. Add your skills so match scores light up.');
-    window.location.href = 'skills.html';
+    window.location.href = 'skills.html?edit=1';
   });
 
   const note = document.getElementById('session-note');

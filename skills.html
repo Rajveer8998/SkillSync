@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#09090B" />
-  <title>SkillSync — My Skills</title>
+  <title>SkillSync — My Profile</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366F1'/%3E%3Cpath d='M9 20 16 8l7 12M11.5 16h9' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,37 +15,47 @@
 <body data-page="profile">
   <div class="atmosphere" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
   <main class="page">
-    <header class="page-head">
-      <p class="kicker">Profile</p>
-      <h1>Shape the signal <span class="grad-text">teams match on.</span></h1>
-      <p class="lede">Skills you save here recalculate every live match score across projects, teammates, and requests.</p>
-    </header>
-    <div class="profile-layout">
-      <aside class="sticky"><div id="preview"></div></aside>
-      <form id="profile-form" class="panel glass spotlight">
-        <div class="form-grid">
-          <label class="field"><span class="label">Full name</span><input class="control" id="name" type="text" maxlength="60" /></label>
-          <div class="two-col">
-            <label class="field"><span class="label">Branch</span><input class="control" id="branch" type="text" list="branches" maxlength="48" placeholder="Computer Science" /><datalist id="branches"><option value="Computer Science"></option><option value="Information Technology"></option><option value="Electronics"></option><option value="Design"></option><option value="Mechanical"></option></datalist></label>
-            <label class="field"><span class="label">Year</span><select class="control" id="year"><option value="">Select year</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Masters</option></select></label>
+    <section id="profile-view"></section>
+
+    <section id="profile-edit" hidden>
+      <header class="page-head">
+        <div class="between wrap">
+          <div>
+            <p class="kicker">Edit Profile</p>
+            <h1>Shape the signal <span class="grad-text">teams match on.</span></h1>
+            <p class="lede">Skills you save here recalculate every live match score across projects, teammates, and requests.</p>
           </div>
-          <div class="two-col">
-            <label class="field"><span class="label">College / University</span><input class="control" id="college" type="text" list="colleges" maxlength="80" placeholder="e.g. IIT Delhi, COEP Pune" /><datalist id="colleges"><option value="IIT Delhi"></option><option value="NIT Trichy"></option><option value="BITS Pilani"></option><option value="COEP Pune"></option><option value="VIT Vellore"></option><option value="NID Ahmedabad"></option></datalist></label>
-            <label class="field"><span class="label">Current status</span><select class="control" id="status"><option>Available for Hackathons</option><option>Looking for Team</option><option>Have an Idea</option><option>Building / Busy</option></select></label>
-          </div>
-          <label class="field"><span class="label">Bio</span><textarea class="control" id="bio" maxlength="320" placeholder="What do you like to ship with other students?"></textarea><span class="counter"><span id="bio-count">0</span>/320</span></label>
-          <div class="two-col">
-            <label class="field"><span class="label">GitHub</span><input class="control" id="github" type="text" placeholder="github.com/you" /></label>
-            <label class="field"><span class="label">LinkedIn</span><input class="control" id="linkedin" type="text" placeholder="linkedin.com/in/you" /></label>
-          </div>
-          <div class="field"><span class="label">Skills</span><div id="skills-editor"></div><span class="hint">Type a skill and press Enter, or tap a chip.</span></div>
-          <div class="field"><span class="label">Interests</span><div id="interests-editor"></div></div>
-          <div class="row wrap">
-            <button class="btn btn-primary" type="submit">Save profile</button>
-          </div>
+          <button type="button" class="btn btn-ghost" id="cancel-edit"><i data-lucide="arrow-left"></i> Back to Profile</button>
         </div>
-      </form>
-    </div>
+      </header>
+      <div class="profile-layout">
+        <aside class="sticky"><div id="preview"></div></aside>
+        <form id="profile-form" class="panel glass spotlight">
+          <div class="form-grid">
+            <label class="field"><span class="label">Full name</span><input class="control" id="name" type="text" maxlength="60" /></label>
+            <div class="two-col">
+              <label class="field"><span class="label">Branch</span><input class="control" id="branch" type="text" list="branches" maxlength="48" placeholder="Computer Science" /><datalist id="branches"><option value="Computer Science"></option><option value="Information Technology"></option><option value="Electronics"></option><option value="Design"></option><option value="Mechanical"></option></datalist></label>
+              <label class="field"><span class="label">Year</span><select class="control" id="year"><option value="">Select year</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Masters</option></select></label>
+            </div>
+            <div class="two-col">
+              <label class="field"><span class="label">College / University</span><input class="control" id="college" type="text" list="colleges" maxlength="80" placeholder="e.g. IIT Delhi, COEP Pune" /><datalist id="colleges"><option value="IIT Delhi"></option><option value="NIT Trichy"></option><option value="BITS Pilani"></option><option value="COEP Pune"></option><option value="VIT Vellore"></option><option value="NID Ahmedabad"></option></datalist></label>
+              <label class="field"><span class="label">Current status</span><select class="control" id="status"><option>Available for Hackathons</option><option>Looking for Team</option><option>Have an Idea</option><option>Building / Busy</option></select></label>
+            </div>
+            <label class="field"><span class="label">Bio</span><textarea class="control" id="bio" maxlength="320" placeholder="What do you like to ship with other students?"></textarea><span class="counter"><span id="bio-count">0</span>/320</span></label>
+            <div class="two-col">
+              <label class="field"><span class="label">GitHub</span><input class="control" id="github" type="text" placeholder="github.com/you" /></label>
+              <label class="field"><span class="label">LinkedIn</span><input class="control" id="linkedin" type="text" placeholder="linkedin.com/in/you" /></label>
+            </div>
+            <div class="field"><span class="label">Skills</span><div id="skills-editor"></div><span class="hint">Type a skill and press Enter, or tap a chip.</span></div>
+            <div class="field"><span class="label">Interests</span><div id="interests-editor"></div></div>
+            <div class="row wrap">
+              <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Save profile</button>
+              <button class="btn btn-ghost" type="button" id="cancel-edit-bottom">Cancel</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>

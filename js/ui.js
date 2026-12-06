@@ -377,7 +377,7 @@ const UI = (() => {
           ['requests.html', 'inbox', 'Requests'],
           ['dashboard.html', 'layout-dashboard', 'Dashboard'],
           ['chat.html', 'message-square', 'Chat'],
-          ['skills.html', 'sparkles', 'My Skills']
+          ['skills.html', 'user', 'My Profile']
         ]
       }
     ];
@@ -426,7 +426,7 @@ const UI = (() => {
       '<button type="button" class="avatar" id="nav-avatar" aria-haspopup="true" aria-expanded="false" style="background:' + avatarGradient(me.name) + '">' + escapeHtml(initials(me.name)) + '</button>',
       '<div class="menu" id="user-dropdown">',
       '<div class="menu-meta"><strong id="nav-name" class="ellipsis">' + escapeHtml(me.name) + '</strong><div id="nav-email" class="faint tiny ellipsis">' + escapeHtml(me.email) + '</div></div>',
-      '<a href="skills.html"><i data-lucide="sparkles"></i> Edit profile</a>',
+      '<a href="skills.html?edit=1"><i data-lucide="pencil"></i> Edit profile</a>',
       '<button type="button" id="logout-btn"><i data-lucide="log-out"></i> Log out</button>',
       '</div>',
       '</div>',
@@ -528,8 +528,12 @@ const UI = (() => {
           closeModal();
           return;
         }
-        const center = document.getElementById('nav-center');
-        if (center) center.classList.remove('open');
+        const sidebar = document.getElementById('app-sidebar');
+        if (sidebar) sidebar.classList.remove('open');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (backdrop) backdrop.classList.remove('open');
+        const notifMenu = document.getElementById('notif-menu');
+        if (notifMenu) notifMenu.classList.remove('open');
         const dropdown = document.getElementById('user-dropdown');
         if (dropdown) dropdown.classList.remove('open');
       }

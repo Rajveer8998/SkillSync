@@ -1403,6 +1403,21 @@ const SkillSync = (() => {
     return { followersCount, followingCount, followedByMe, followsMe, isMutual: followedByMe && followsMe };
   }
 
+  function getConnections(userId) {
+    const db = getDB();
+    const id = userId || db.currentUserId;
+    const follows = Array.isArray(db.follows) ? db.follows : [];
+    const followers = follows
+      .filter((f) => f.followingId === id)
+      .map((f) => userById(f.followerId))
+      .filter(Boolean);
+    const following = follows
+      .filter((f) => f.followerId === id)
+      .map((f) => userById(f.followingId))
+      .filter(Boolean);
+    return { followers, following };
+  }
+
   async function toggleFollow(targetUserId) {
     const db = getDB();
     const me = getCurrentUser();
@@ -1507,6 +1522,7 @@ const SkillSync = (() => {
     getLikeStats,
     toggleLike,
     getFollowStats,
+    getConnections,
     toggleFollow,
     getLeaderboard,
     getPosts,
