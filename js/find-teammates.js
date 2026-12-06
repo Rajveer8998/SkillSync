@@ -142,14 +142,14 @@
       return [
         '<article class="card student-card spotlight">',
         '<div class="between start"><button type="button" class="row start profile-link" data-view-profile="' + person.id + '">', UI.avatar(person.name, 52),
-        '<div><h2>' + UI.escape(person.name) + '</h2><div class="faint tiny mt-2">' + UI.escape(line || 'Student') + '</div><div class="mt-2">' + UI.statusBadge(person.status) + '</div></div>',
+        '<div><h2>' + UI.escape(person.name) + '</h2><div class="faint tiny mt-2">' + UI.escape(line || 'Student') + '</div><div class="row wrap mt-2">' + UI.statusBadge(person.status) + UI.mutualBadge(person.id) + '</div></div>',
         '</button>', mode === 'recommended' && rec.score > 0 ? UI.matchRing(rec.score) : '', '</div>',
         recBadge,
         '<p class="muted clamp-3 mt-3">' + UI.escape(person.bio || 'No bio yet.') + '</p>',
         '<div class="tags mt-3">' + (UI.skillTags(person.skills, user.skills) || '<span class="faint tiny">No skills listed</span>') + '</div>',
         '<p class="faint tiny mt-2">' + shared + ' skill' + (shared === 1 ? '' : 's') + ' in common</p>',
         '<div class="tags mt-3">' + (person.interests || []).map((item) => '<span class="interest">' + UI.escape(item) + '</span>').join('') + '</div>',
-        '<div class="card-foot"><div class="row wrap">' + UI.likeButton(person.id) + '<div class="socials">' + UI.socialLinks(person) + '</div></div>',
+        '<div class="card-foot"><div class="row wrap">' + UI.likeButton(person.id) + UI.followButton(person.id) + '<div class="socials">' + UI.socialLinks(person) + '</div></div>',
         '<div class="row wrap"><button type="button" class="btn btn-ghost btn-sm" data-view-profile="' + person.id + '">Profile</button><button type="button" class="btn btn-primary btn-sm" data-invite="' + person.id + '">Invite to Project</button></div></div>',
         '</article>'
       ].join('');

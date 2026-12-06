@@ -126,7 +126,7 @@
         '<div class="between start">',
         '<button type="button" class="row profile-link" data-view-profile="' + UI.escape(post.userId) + '">',
         UI.avatar(post.userName, 42),
-        '<div><strong>' + UI.escape(post.userName) + '</strong><div class="faint tiny">' + UI.escape([college, UI.timeAgo(post.createdAt)].filter(Boolean).join(' · ')) + '</div></div>',
+        '<div><div class="row wrap"><strong>' + UI.escape(post.userName) + '</strong>' + UI.mutualBadge(post.userId) + '</div><div class="faint tiny">' + UI.escape([college, UI.timeAgo(post.createdAt)].filter(Boolean).join(' · ')) + '</div></div>',
         '</button>',
         post.tag ? '<span class="badge badge-indigo">' + UI.escape(post.tag) + '</span>' : '',
         '</div>',

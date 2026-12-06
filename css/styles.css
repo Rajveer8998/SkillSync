@@ -748,6 +748,20 @@ body.modal-open { overflow: hidden; }
 .like-btn.liked { border-color: rgba(244, 63, 94, 0.55); color: #fb7185; background: rgba(244, 63, 94, 0.14); }
 .like-btn.liked svg { fill: #fb7185; }
 
+.follow-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+  color: var(--muted); font-size: 13px; font-weight: 700;
+  transition: all 0.18s ease;
+}
+.follow-btn svg { width: 15px; height: 15px; }
+.follow-btn:hover { border-color: rgba(99, 102, 241, 0.5); color: #c7d2fe; background: rgba(99, 102, 241, 0.1); }
+.follow-btn.following { border-color: rgba(99, 102, 241, 0.55); color: #c4b5fd; background: rgba(99, 102, 241, 0.16); }
+.follow-btn.mutual { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+.notif-item.kind-follow .notif-ico { color: #a5b4fc; background: rgba(99, 102, 241, 0.14); }
+.notif-popup.kind-follow::before { background: #6366f1; }
+
 .lb-list { display: grid; gap: 12px; }
 .lb-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;

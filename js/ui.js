@@ -153,6 +153,7 @@ const UI = (() => {
     if (kind === 'accepted') return 'check-circle-2';
     if (kind === 'rejected') return 'x-circle';
     if (kind === 'like') return 'heart';
+    if (kind === 'follow') return 'user-plus';
     if (kind === 'timer') return 'alarm-clock';
     return 'inbox';
   }
@@ -736,6 +737,26 @@ const UI = (() => {
     return '<button type="button" class="like-btn' + (stats.likedByMe ? ' liked' : '') + '" data-like-user="' + escapeHtml(userId) + '"' + disabled + '><i data-lucide="heart"></i><span>' + stats.count + '</span></button>';
   }
 
+  function followButton(userId) {
+    const me = SkillSync.getCurrentUser();
+    if (!me || me.id === userId) return '';
+    const stats = typeof SkillSync.getFollowStats === 'function'
+      ? SkillSync.getFollowStats(userId)
+      : { followersCount: 0, followedByMe: false, isMutual: false };
+    const cls = stats.isMutual ? ' following mutual' : stats.followedByMe ? ' following' : '';
+    const label = stats.isMutual ? 'Mutual' : stats.followedByMe ? 'Following' : 'Follow';
+    const icon = stats.isMutual ? 'user-check' : stats.followedByMe ? 'check' : 'user-plus';
+    return '<button type="button" class="follow-btn' + cls + '" data-follow-user="' + escapeHtml(userId) + '"><i data-lucide="' + icon + '"></i><span>' + label + ' (' + stats.followersCount + ')</span></button>';
+  }
+
+  function mutualBadge(userId) {
+    const me = SkillSync.getCurrentUser();
+    if (!me || me.id === userId || typeof SkillSync.getFollowStats !== 'function') return '';
+    const stats = SkillSync.getFollowStats(userId);
+    if (!stats.isMutual) return '';
+    return '<span class="badge badge-emerald" title="You follow each other"><i data-lucide="user-check" style="width:12px;height:12px;margin-right:4px"></i>Mutual</span>';
+  }
+
   function openProfile(userId) {
     const person = SkillSync.userById(userId);
     if (!person) return;
@@ -762,11 +783,15 @@ const UI = (() => {
       ].join('')
       : '<p class="faint tiny">No projects, hackathons, or posts logged yet.</p>';
 
+    const followStats = typeof SkillSync.getFollowStats === 'function'
+      ? SkillSync.getFollowStats(person.id)
+      : { followersCount: 0, followingCount: 0 };
+
     openModal({
       title: person.name || 'Student Profile',
       html: [
         '<div class="row start">', avatar(person.name, 56),
-        '<div><div class="row wrap">' + statusBadge(person.status) + likeButton(person.id) + '</div><div class="muted tiny mt-2">' + escapeHtml(line) + '</div><div class="faint tiny mt-2">' + escapeHtml(person.email || '') + '</div></div>',
+        '<div><div class="row wrap">' + statusBadge(person.status) + mutualBadge(person.id) + likeButton(person.id) + followButton(person.id) + '</div><div class="muted tiny mt-2">' + escapeHtml(line) + '</div><div class="faint tiny mt-2">' + followStats.followersCount + ' followers · ' + followStats.followingCount + ' following · ' + escapeHtml(person.email || '') + '</div></div>',
         '</div>',
         '<div class="tabs mt-4" role="tablist"><button type="button" class="tab active" data-prof-tab="overview">Overview</button><button type="button" class="tab" data-prof-tab="activity">Recent Activity (' + (activity.rooms.length + activity.projects.length + activity.posts.length) + ')</button></div>',
         '<div id="prof-pane-overview">',
@@ -865,6 +890,26 @@ const UI = (() => {
         window.dispatchEvent(new Event('skillsync:sync'));
         return;
       }
+      const followBtn = event.target.closest('[data-follow-user]');
+      if (followBtn && typeof SkillSync.toggleFollow === 'function') {
+        const targetId = followBtn.getAttribute('data-follow-user');
+        const res = await SkillSync.toggleFollow(targetId);
+        if (!res.ok) {
+          toast(res.message, 'error');
+          return;
+        }
+        const s = res.stats;
+        const label = s.isMutual ? 'Mutual' : s.followedByMe ? 'Following' : 'Follow';
+        const icon = s.isMutual ? 'user-check' : s.followedByMe ? 'check' : 'user-plus';
+        document.querySelectorAll('[data-follow-user="' + targetId + '"]').forEach((btn) => {
+          btn.classList.toggle('following', s.followedByMe);
+          btn.classList.toggle('mutual', s.isMutual);
+          btn.innerHTML = '<i data-lucide="' + icon + '"></i><span>' + label + ' (' + s.followersCount + ')</span>';
+        });
+        icons();
+        window.dispatchEvent(new Event('skillsync:sync'));
+        return;
+      }
       const profileBtn = event.target.closest('[data-view-profile]');
       if (!profileBtn) return;
       openProfile(profileBtn.getAttribute('data-view-profile'));
@@ -896,6 +941,8 @@ const UI = (() => {
     requestBadge,
     statusBadge,
     likeButton,
+    followButton,
+    mutualBadge,
     formatRoomCountdown,
     categoryIcon,
     timeAgo,

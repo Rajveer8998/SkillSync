@@ -82,11 +82,12 @@
         '<div class="lb-rank' + rankClass + '">#' + rank + '</div>',
         '<button type="button" class="row profile-link" data-view-profile="' + user.id + '">',
         UI.avatar(user.name, 46),
-        '<div><div class="row wrap"><strong>' + UI.escape(user.name) + '</strong>' + youBadge + UI.statusBadge(user.status) + '</div>',
+        '<div><div class="row wrap"><strong>' + UI.escape(user.name) + '</strong>' + youBadge + UI.mutualBadge(user.id) + UI.statusBadge(user.status) + '</div>',
         '<div class="faint tiny mt-2">' + UI.escape(collegeText) + ' · ' + completedProjects + ' shipped · ' + activeProjects + ' active · ' + completedTasks + ' milestones · ' + likes + ' likes</div>',
         '</div></button></div>',
         '<div class="lb-right">',
         UI.likeButton(user.id),
+        UI.followButton(user.id),
         '<div class="lb-score"><strong>' + score + '</strong><span class="faint tiny">pts</span></div>',
         '</div>',
         '</article>'

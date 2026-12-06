@@ -757,6 +757,7 @@ const SkillSync = (() => {
         { data: cloudRequests, error: reqErr },
         { data: cloudMessages, error: msgErr },
         { data: cloudLikes, error: likeErr },
+        { data: cloudFollows, error: followErr },
         { data: cloudPosts, error: postErr },
         { data: authData }
       ] = await Promise.all([
@@ -765,6 +766,7 @@ const SkillSync = (() => {
         sb.from('requests').select('*').order('created_at', { ascending: false }),
         sb.from('messages').select('*').order('created_at', { ascending: true }),
         sb.from('profile_likes').select('*'),
+        sb.from('follows').select('*'),
         sb.from('posts').select('*').order('created_at', { ascending: false }).limit(50),
         sb.auth.getSession()
       ]);
@@ -772,6 +774,7 @@ const SkillSync = (() => {
       db.messages = Array.isArray(db.messages) ? db.messages : [];
       db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
       db.likes = Array.isArray(db.likes) ? db.likes : [];
+      db.follows = Array.isArray(db.follows) ? db.follows : [];
       db.posts = Array.isArray(db.posts) ? db.posts : [];
       if (!pErr && Array.isArray(profiles)) {
         profiles.forEach((p) => {
@@ -813,6 +816,13 @@ const SkillSync = (() => {
           fromUserId: l.from_user_id,
           toUserId: l.to_user_id,
           createdAt: l.created_at
+        }));
+      }
+      if (!followErr && Array.isArray(cloudFollows)) {
+        db.follows = cloudFollows.map((f) => ({
+          followerId: f.follower_id,
+          followingId: f.following_id,
+          createdAt: f.created_at
         }));
       }
       if (!projErr && Array.isArray(cloudProjects)) {
@@ -1382,6 +1392,62 @@ const SkillSync = (() => {
     return { rooms, projects, posts };
   }
 
+  function getFollowStats(userId) {
+    const db = getDB();
+    const follows = Array.isArray(db.follows) ? db.follows : [];
+    const me = db.currentUserId;
+    const followersCount = follows.filter((f) => f.followingId === userId).length;
+    const followingCount = follows.filter((f) => f.followerId === userId).length;
+    const followedByMe = !!me && follows.some((f) => f.followerId === me && f.followingId === userId);
+    const followsMe = !!me && follows.some((f) => f.followerId === userId && f.followingId === me);
+    return { followersCount, followingCount, followedByMe, followsMe, isMutual: followedByMe && followsMe };
+  }
+
+  async function toggleFollow(targetUserId) {
+    const db = getDB();
+    const me = getCurrentUser();
+    if (!me) return { ok: false, message: 'Sign in first.' };
+    if (!targetUserId || targetUserId === me.id) return { ok: false, message: 'You cannot follow yourself.' };
+    db.follows = Array.isArray(db.follows) ? db.follows : [];
+    const idx = db.follows.findIndex((f) => f.followerId === me.id && f.followingId === targetUserId);
+    let following = false;
+    if (idx >= 0) {
+      db.follows.splice(idx, 1);
+      persist();
+      if (typeof sb !== 'undefined') {
+        try {
+          await sb.from('follows').delete().match({ follower_id: me.id, following_id: targetUserId });
+        } catch (err) { /* ignore */ }
+      }
+    } else {
+      following = true;
+      const entry = { followerId: me.id, followingId: targetUserId, createdAt: new Date().toISOString() };
+      db.follows.push(entry);
+      persist();
+      if (typeof sb !== 'undefined') {
+        try {
+          const { error } = await sb.from('follows').insert({
+            follower_id: me.id,
+            following_id: targetUserId,
+            created_at: entry.createdAt
+          });
+          if (error) return { ok: false, message: error.message };
+        } catch (err) {
+          return { ok: false, message: err.message };
+        }
+      }
+      const stats = getFollowStats(targetUserId);
+      pushNotification({
+        userId: targetUserId,
+        kind: 'follow',
+        title: stats.isMutual ? 'Mutual connection!' : 'New follower',
+        body: me.name + (stats.isMutual ? ' followed you back — Mutual squad!' : ' started following you.'),
+        link: 'find-teammates.html'
+      });
+    }
+    return { ok: true, following, stats: getFollowStats(targetUserId) };
+  }
+
   async function saveProfileToSupabase(user) {
     if (typeof sb === 'undefined') return { ok: true };
     const { data: authData } = await sb.auth.getSession();
@@ -1440,6 +1506,8 @@ const SkillSync = (() => {
     subscribeNotifications,
     getLikeStats,
     toggleLike,
+    getFollowStats,
+    toggleFollow,
     getLeaderboard,
     getPosts,
     createPost,
