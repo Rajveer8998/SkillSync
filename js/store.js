@@ -482,6 +482,15 @@ const SkillSync = (() => {
     db.requests.unshift(request);
     persist();
     pushRequest(request);
+    const sender = userById(me);
+    const senderName = sender ? sender.name : 'A student';
+    pushNotification({
+      userId: toUserId,
+      kind: 'request',
+      title: type === 'invite' ? 'New project invite' : 'New join request',
+      body: senderName + (type === 'invite' ? ' invited you to ' : ' wants to join ') + project.title + ' (' + slot.name + ')',
+      link: 'requests.html'
+    });
     return { ok: true, request };
   }
 
@@ -490,13 +499,22 @@ const SkillSync = (() => {
     const request = db.requests.find((item) => item.id === id);
     if (!request || request.status !== 'pending') return { ok: false, message: 'This request is no longer pending.' };
     if (request.toUserId !== db.currentUserId) return { ok: false, message: 'You cannot respond to this request.' };
+    const project = db.projects.find((item) => item.id === request.projectId);
+    const actor = userById(db.currentUserId);
+    const actorName = actor ? actor.name : 'Project lead';
     if (decision === 'rejected') {
       request.status = 'rejected';
       persist();
       pushRequest(request);
+      pushNotification({
+        userId: request.fromUserId,
+        kind: 'rejected',
+        title: 'Request declined',
+        body: actorName + ' declined the request for ' + (project ? project.title : 'a project') + '.',
+        link: 'requests.html'
+      });
       return { ok: true, message: 'Request rejected.' };
     }
-    const project = db.projects.find((item) => item.id === request.projectId);
     if (!project) return { ok: false, message: 'That project no longer exists.' };
     const memberId = request.type === 'invite' ? request.toUserId : request.fromUserId;
     if (project.team.some((member) => member.userId === memberId)) {
@@ -513,6 +531,13 @@ const SkillSync = (() => {
     persist();
     pushProject(project);
     pushRequest(request);
+    pushNotification({
+      userId: request.fromUserId,
+      kind: 'accepted',
+      title: 'Request accepted!',
+      body: (request.type === 'invite' ? actorName + ' accepted your invite to ' : 'You joined ') + project.title + ' as ' + slot.name + '.',
+      link: 'chat.html#' + project.id
+    });
     const person = userById(memberId);
     const name = person ? person.name : 'Student';
     return { ok: true, message: name + ' joined ' + project.title + ' as ' + slot.name + '.' };
@@ -728,6 +753,7 @@ const SkillSync = (() => {
       ]);
       const db = getDB();
       db.messages = Array.isArray(db.messages) ? db.messages : [];
+      db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
       if (!pErr && Array.isArray(profiles)) {
         profiles.forEach((p) => {
           const email = String(p.email || '').trim().toLowerCase();
@@ -821,6 +847,29 @@ const SkillSync = (() => {
         const u = authData.session.user;
         const name = u.user_metadata?.name || (u.email || '').split('@')[0];
         syncExternalUser({ id: u.id, name, email: u.email });
+        const { data: cloudNotifs, error: nErr } = await sb
+          .from('notifications')
+          .select('*')
+          .eq('user_id', u.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        if (!nErr && Array.isArray(cloudNotifs)) {
+          cloudNotifs.forEach((cn) => {
+            const mapped = {
+              id: cn.id,
+              userId: cn.user_id,
+              kind: cn.kind,
+              title: cn.title,
+              body: cn.body,
+              link: cn.link,
+              read: !!cn.read,
+              createdAt: cn.created_at
+            };
+            const idx = db.notifications.findIndex((n) => n.id === cn.id);
+            if (idx >= 0) db.notifications[idx] = mapped;
+            else db.notifications.push(mapped);
+          });
+        }
       } else {
         logout();
         window.location.href = 'login.html';
@@ -875,7 +924,180 @@ const SkillSync = (() => {
         return { ok: false, message: err.message };
       }
     }
+    const recipients = new Set([project.ownerId, ...(project.team || []).map((m) => m.userId)]);
+    recipients.delete(user.id);
+    recipients.forEach((recipientId) => {
+      pushNotification({
+        userId: recipientId,
+        kind: 'chat',
+        title: project.title,
+        body: (user.name || 'Teammate') + ': ' + clean,
+        link: 'chat.html#' + project.id
+      });
+    });
     return { ok: true, msg };
+  }
+
+  async function pushNotification(input) {
+    if (!input || !input.userId) return;
+    const db = getDB();
+    const ntf = {
+      id: uid('ntf'),
+      userId: input.userId,
+      kind: input.kind || 'request',
+      title: String(input.title || 'Notification').slice(0, 80),
+      body: String(input.body || '').slice(0, 180),
+      link: String(input.link || 'requests.html'),
+      read: false,
+      createdAt: new Date().toISOString()
+    };
+    if (ntf.userId === db.currentUserId) {
+      db.notifications = db.notifications || [];
+      db.notifications.unshift(ntf);
+      persist();
+    }
+    if (typeof sb !== 'undefined') {
+      try {
+        await sb.from('notifications').insert({
+          id: ntf.id,
+          user_id: ntf.userId,
+          kind: ntf.kind,
+          title: ntf.title,
+          body: ntf.body,
+          link: ntf.link,
+          read: false,
+          created_at: ntf.createdAt
+        });
+      } catch (err) { /* ignore network errors */ }
+    }
+  }
+
+  function getNotifications(userId) {
+    const db = getDB();
+    const id = userId || db.currentUserId;
+    return (db.notifications || [])
+      .filter((n) => n.userId === id)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function unreadNotificationCount(userId) {
+    return getNotifications(userId).filter((n) => !n.read).length;
+  }
+
+  function unreadChatCount(userId) {
+    return getNotifications(userId).filter((n) => !n.read && n.kind === 'chat').length;
+  }
+
+  function markNotificationRead(id) {
+    const db = getDB();
+    const item = (db.notifications || []).find((n) => n.id === id);
+    if (!item || item.read) return;
+    item.read = true;
+    persist();
+    if (typeof sb !== 'undefined') {
+      sb.from('notifications').update({ read: true }).eq('id', id).then(() => {}).catch(() => {});
+    }
+  }
+
+  function markAllNotificationsRead(userId) {
+    const db = getDB();
+    const id = userId || db.currentUserId;
+    let changed = false;
+    (db.notifications || []).forEach((n) => {
+      if (n.userId === id && !n.read) {
+        n.read = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      persist();
+      if (typeof sb !== 'undefined') {
+        sb.from('notifications').update({ read: true }).eq('user_id', id).eq('read', false).then(() => {}).catch(() => {});
+      }
+    }
+  }
+
+  function markChatNotificationsRead(projectId, userId) {
+    const db = getDB();
+    const id = userId || db.currentUserId;
+    const targetLink = 'chat.html#' + projectId;
+    const ids = [];
+    (db.notifications || []).forEach((n) => {
+      if (n.userId === id && !n.read && n.kind === 'chat' && n.link === targetLink) {
+        n.read = true;
+        ids.push(n.id);
+      }
+    });
+    if (ids.length) {
+      persist();
+      if (typeof sb !== 'undefined') {
+        sb.from('notifications').update({ read: true }).in('id', ids).then(() => {}).catch(() => {});
+      }
+    }
+  }
+
+  function subscribeNotifications(onNotify) {
+    if (typeof sb === 'undefined') return null;
+    try {
+      const me = getCurrentUser();
+      if (!me) return null;
+      const channel = sb
+        .channel('skillsync-live-notifs')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
+          const cn = payload.new;
+          if (!cn) return;
+          const current = getCurrentUser();
+          if (!current || cn.user_id !== current.id) return;
+          const db = getDB();
+          db.notifications = db.notifications || [];
+          if (!db.notifications.some((n) => n.id === cn.id)) {
+            const mapped = {
+              id: cn.id,
+              userId: cn.user_id,
+              kind: cn.kind,
+              title: cn.title,
+              body: cn.body,
+              link: cn.link,
+              read: !!cn.read,
+              createdAt: cn.created_at
+            };
+            db.notifications.unshift(mapped);
+            persist();
+            if (typeof onNotify === 'function') onNotify(mapped);
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, (payload) => {
+          const cr = payload.new;
+          const db = getDB();
+          if (payload.eventType === 'DELETE' && payload.old) {
+            db.requests = db.requests.filter((r) => r.id !== payload.old.id);
+            persist();
+            if (typeof onNotify === 'function') onNotify(null);
+            return;
+          }
+          if (!cr) return;
+          const mapped = {
+            id: cr.id,
+            type: cr.type,
+            fromUserId: cr.from_user_id,
+            toUserId: cr.to_user_id,
+            projectId: cr.project_id,
+            role: cr.role,
+            pitch: cr.pitch,
+            status: cr.status || 'pending',
+            createdAt: cr.created_at
+          };
+          const idx = db.requests.findIndex((r) => r.id === cr.id);
+          if (idx >= 0) db.requests[idx] = mapped;
+          else db.requests.unshift(mapped);
+          persist();
+          if (typeof onNotify === 'function') onNotify(null);
+        })
+        .subscribe();
+      return channel;
+    } catch (err) {
+      return null;
+    }
   }
 
   function subscribeMessages(onNewMessage) {
@@ -957,6 +1179,13 @@ const SkillSync = (() => {
     getMessages,
     sendMessage,
     subscribeMessages,
+    getNotifications,
+    unreadNotificationCount,
+    unreadChatCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    markChatNotificationsRead,
+    subscribeNotifications,
     pendingIncomingCount,
     feedStats
   };

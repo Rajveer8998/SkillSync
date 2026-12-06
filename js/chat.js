@@ -31,6 +31,10 @@
       current = teams[0];
       activeId = current.id;
     }
+    if (typeof SkillSync.markChatNotificationsRead === 'function') {
+      SkillSync.markChatNotificationsRead(current.id, user.id);
+      UI.syncChrome();
+    }
 
     const listHtml = teams.map((team) => {
       const isSelected = team.id === current.id;
@@ -122,6 +126,11 @@
   });
 
   SkillSync.subscribeMessages(() => {
+    render();
+  });
+
+  window.addEventListener('hashchange', () => {
+    activeId = (window.location.hash || '').replace('#', '');
     render();
   });
 })();

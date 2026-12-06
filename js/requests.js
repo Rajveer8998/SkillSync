@@ -126,4 +126,6 @@
     render();
     UI.syncChrome();
   });
+
+  window.addEventListener('skillsync:sync', render);
 })();

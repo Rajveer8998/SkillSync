@@ -146,6 +146,90 @@ const UI = (() => {
     });
   }
 
+  const BASE_TITLE = document.title;
+
+  function notifIcon(kind) {
+    if (kind === 'chat') return 'message-square';
+    if (kind === 'accepted') return 'check-circle-2';
+    if (kind === 'rejected') return 'x-circle';
+    return 'inbox';
+  }
+
+  function renderNotifications(me) {
+    const badge = document.getElementById('notif-count');
+    const listEl = document.getElementById('notif-list');
+    if (!badge || !listEl || typeof SkillSync.getNotifications !== 'function') return;
+    const all = SkillSync.getNotifications(me.id);
+    const unread = all.filter((n) => !n.read).length;
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    badge.hidden = unread === 0;
+    document.title = unread > 0 ? '(' + unread + ') ' + BASE_TITLE : BASE_TITLE;
+
+    if (!all.length) {
+      listEl.innerHTML = '<div class="faint tiny" style="padding:18px 8px;text-align:center">You’re all caught up. Requests &amp; team messages appear here.</div>';
+      return;
+    }
+    listEl.innerHTML = all.slice(0, 20).map((n) => [
+      '<a href="' + escapeHtml(n.link || 'requests.html') + '" class="notif-item kind-' + escapeHtml(n.kind) + (n.read ? '' : ' unread') + '" data-notif-id="' + escapeHtml(n.id) + '">',
+      '<span class="notif-ico"><i data-lucide="' + notifIcon(n.kind) + '"></i></span>',
+      '<div class="notif-body"><div class="notif-title"><span>' + escapeHtml(n.title) + '</span><span class="faint tiny">' + escapeHtml(timeAgo(n.createdAt)) + '</span></div>',
+      '<div class="notif-text">' + escapeHtml(n.body) + '</div></div>',
+      n.read ? '' : '<span class="notif-dot" aria-hidden="true"></span>',
+      '</a>'
+    ].join('')).join('');
+    icons();
+  }
+
+  function showNotifPopup(ntf) {
+    if (!ntf) return;
+    if (ntf.kind === 'chat' && currentFile() === 'chat.html') {
+      const targetHash = '#' + (String(ntf.link || '').split('#')[1] || '');
+      if (window.location.hash === targetHash) {
+        SkillSync.markNotificationRead(ntf.id);
+        syncChrome();
+        return;
+      }
+    }
+    ensureRoots();
+    const wrap = document.getElementById('toast-wrap');
+    const existingPopups = wrap.querySelectorAll('.notif-popup');
+    if (existingPopups.length >= 2) existingPopups[0].remove();
+
+    const el = document.createElement('div');
+    el.className = 'notif-popup kind-' + escapeHtml(ntf.kind || 'request');
+    el.setAttribute('role', 'status');
+    el.innerHTML = [
+      '<span class="notif-ico"><i data-lucide="' + notifIcon(ntf.kind) + '"></i></span>',
+      '<div class="notif-body"><div class="notif-title"><span>' + escapeHtml(ntf.title) + '</span></div><div class="notif-text">' + escapeHtml(ntf.body) + '</div></div>',
+      '<button type="button" class="notif-close" aria-label="Dismiss notification"><i data-lucide="x" style="width:14px;height:14px"></i></button>'
+    ].join('');
+    wrap.appendChild(el);
+    icons();
+
+    let timer = null;
+    function dismiss() {
+      clearTimeout(timer);
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 250);
+    }
+    function scheduleHide() {
+      clearTimeout(timer);
+      timer = setTimeout(dismiss, 4500);
+    }
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', scheduleHide);
+    el.addEventListener('click', (event) => {
+      if (event.target.closest('.notif-close')) {
+        event.stopPropagation();
+        dismiss();
+        return;
+      }
+      SkillSync.markNotificationRead(ntf.id);
+      window.location.href = ntf.link || 'requests.html';
+    });
+    scheduleHide();
+  }
+
   function syncChrome() {
     const me = SkillSync.getCurrentUser();
     if (!me) return;
@@ -164,12 +248,21 @@ const UI = (() => {
       pill.textContent = String(count);
       pill.hidden = count === 0;
     }
+    const chatPill = document.getElementById('chat-count');
+    if (chatPill && typeof SkillSync.unreadChatCount === 'function') {
+      const chatUnread = SkillSync.unreadChatCount(me.id);
+      chatPill.textContent = String(chatUnread);
+      chatPill.hidden = chatUnread === 0;
+    }
+    renderNotifications(me);
   }
 
   function injectNav() {
     const me = SkillSync.getCurrentUser();
     if (!me || document.getElementById('app-nav')) return;
     const count = SkillSync.pendingIncomingCount(me.id);
+    const chatCount = typeof SkillSync.unreadChatCount === 'function' ? SkillSync.unreadChatCount(me.id) : 0;
+    const notifCount = typeof SkillSync.unreadNotificationCount === 'function' ? SkillSync.unreadNotificationCount(me.id) : 0;
     const file = currentFile();
     const links = [
       ['find-projects.html', 'compass', 'Find Projects'],
@@ -183,9 +276,9 @@ const UI = (() => {
     const linkHtml = links.map((item) => {
       const active = file === item[0] ? ' active' : '';
       const current = file === item[0] ? ' aria-current="page"' : '';
-      const pill = item[0] === 'requests.html'
-        ? '<span class="count-pill" id="req-count"' + (count ? '' : ' hidden') + '>' + count + '</span>'
-        : '';
+      let pill = '';
+      if (item[0] === 'requests.html') pill = '<span class="count-pill" id="req-count"' + (count ? '' : ' hidden') + '>' + count + '</span>';
+      if (item[0] === 'chat.html') pill = '<span class="count-pill" id="chat-count"' + (chatCount ? '' : ' hidden') + '>' + chatCount + '</span>';
       return '<a href="' + item[0] + '" data-nav="' + item[0] + '" class="' + active.trim() + '"' + current + '><i data-lucide="' + item[1] + '"></i><span>' + item[2] + '</span>' + pill + '</a>';
     }).join('');
     const createActive = file === 'create-project.html' ? ' active-page' : '';
@@ -200,6 +293,13 @@ const UI = (() => {
       '</div>',
       '<div class="nav-actions">',
       '<a class="btn btn-primary create-link desktop-create' + createActive + '" href="create-project.html"><i data-lucide="plus"></i> Create Project</a>',
+      '<div class="notif-wrap" id="notif-wrap">',
+      '<button type="button" class="notif-btn" id="notif-btn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><i data-lucide="bell"></i><span class="notif-badge" id="notif-count"' + (notifCount ? '' : ' hidden') + '>' + notifCount + '</span></button>',
+      '<div class="notif-menu" id="notif-menu">',
+      '<div class="notif-head"><strong>Notifications</strong><button type="button" class="text-btn" id="notif-read-all">Mark all read</button></div>',
+      '<div class="notif-list" id="notif-list"></div>',
+      '</div>',
+      '</div>',
       '<div class="user-menu" id="user-menu">',
       '<button type="button" class="avatar" id="nav-avatar" aria-haspopup="true" aria-expanded="false" style="background:' + avatarGradient(me.name) + '">' + escapeHtml(initials(me.name)) + '</button>',
       '<div class="menu" id="user-dropdown">',
@@ -217,6 +317,10 @@ const UI = (() => {
     const center = document.getElementById('nav-center');
     const dropdown = document.getElementById('user-dropdown');
     const avatarBtn = document.getElementById('nav-avatar');
+    const notifBtn = document.getElementById('notif-btn');
+    const notifMenu = document.getElementById('notif-menu');
+    const notifWrap = document.getElementById('notif-wrap');
+    renderNotifications(me);
     toggle.addEventListener('click', () => {
       const open = center.classList.toggle('open');
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -224,8 +328,32 @@ const UI = (() => {
       toggle.innerHTML = '<i data-lucide="' + (open ? 'x' : 'menu') + '"></i>';
       icons();
     });
+    notifBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      dropdown.classList.remove('open');
+      avatarBtn.setAttribute('aria-expanded', 'false');
+      const open = notifMenu.classList.toggle('open');
+      notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) renderNotifications(SkillSync.getCurrentUser());
+    });
+    document.getElementById('notif-read-all').addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (typeof SkillSync.markAllNotificationsRead === 'function') SkillSync.markAllNotificationsRead();
+      syncChrome();
+    });
+    notifMenu.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-notif-id]');
+      if (!item) return;
+      if (typeof SkillSync.markNotificationRead === 'function') {
+        SkillSync.markNotificationRead(item.getAttribute('data-notif-id'));
+      }
+      notifMenu.classList.remove('open');
+      syncChrome();
+    });
     avatarBtn.addEventListener('click', (event) => {
       event.stopPropagation();
+      notifMenu.classList.remove('open');
+      notifBtn.setAttribute('aria-expanded', 'false');
       const open = dropdown.classList.toggle('open');
       avatarBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
@@ -237,6 +365,10 @@ const UI = (() => {
     });
     document.addEventListener('click', (event) => {
       if (!document.getElementById('user-menu').contains(event.target)) dropdown.classList.remove('open');
+      if (notifWrap && !notifWrap.contains(event.target)) {
+        notifMenu.classList.remove('open');
+        notifBtn.setAttribute('aria-expanded', 'false');
+      }
     });
     window.addEventListener('resize', () => {
       if (window.innerWidth > 980) {
@@ -542,6 +674,18 @@ const UI = (() => {
     if (page !== 'auth') {
       if (!SkillSync.requireAuth()) return;
       injectNav();
+      if (typeof SkillSync.subscribeNotifications === 'function') {
+        SkillSync.subscribeNotifications((ntf) => {
+          syncChrome();
+          window.dispatchEvent(new Event('skillsync:sync'));
+          if (ntf) showNotifPopup(ntf);
+        });
+      }
+      if (typeof SkillSync.syncProfiles === 'function') {
+        SkillSync.syncProfiles().then((updated) => {
+          if (updated) syncChrome();
+        });
+      }
     }
     bindSpotlight();
     bindKeys();
