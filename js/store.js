@@ -1,3 +1,4 @@
+/* MATRIX--Rajveer8998 | https://github.com/Rajveer8998 */
 /* SkillSync local data engine. Shared by every page via classic scripts. */
 const SkillSync = (() => {
   const KEY = 'skillsync.v1';

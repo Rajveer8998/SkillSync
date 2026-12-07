@@ -1,3 +1,4 @@
+/* MATRIX--Rajveer8998 | https://github.com/Rajveer8998 */
 (() => {
   const card = document.getElementById('auth-card');
   const formIn = document.getElementById('form-in');

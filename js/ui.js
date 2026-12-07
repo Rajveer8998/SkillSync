@@ -1,3 +1,4 @@
+/* MATRIX--Rajveer8998 | https://github.com/Rajveer8998 */
 /* Shared chrome: floating nav, toasts, modals, spotlight hover, and small view helpers. */
 const UI = (() => {
   function escapeHtml(value) {
